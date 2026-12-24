@@ -1915,9 +1915,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
           }
           continue;
         } else if (p.state === 'swim') {
-          p.x += p.dir * (46 + p.size * 0.5) * dt;
-          var cyc = (t * 0.9 + p.phase) % 1;
-          p.y = p.swimY - Math.sin(cyc * Math.PI) * p.size * 0.55;
+          p.x += p.dir * (34 + p.size * 0.4) * dt;
+          var cyc = (t * 0.45 + p.phase) % 1;
+          p.y = p.swimY + p.size * 0.18 - Math.sin(cyc * Math.PI) * p.size * 0.42;
           if (cyc < 0.08 && !p.splashed) {
             p.splashed = true;
             ripples.push({ x: p.x, y: p.swimY + 4, t0: t, life: 2.0, maxR: p.size * 1.1, alpha: 0.4, double: false });
@@ -1988,8 +1988,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         var kd = Math.min(1, u / Math.max(0.01, p.dur));
         o.bodyRot = 0.25 + kd * 1.05; o.headAng = 0.3 * kd; o.bob = 0;
       } else if (p.state === 'swim') {
-        var cyc2 = (t * 0.9 + p.phase) % 1;
-        o.bodyRot = 1.25 + Math.cos(cyc2 * Math.PI * 2) * 0.38; o.headAng = -0.15; o.bob = 0;
+        var cyc2 = (t * 0.45 + p.phase) % 1;
+        o.bodyRot = 1.35 - Math.cos(cyc2 * Math.PI) * 0.45; o.headAng = -0.1; o.bob = 0;
       } else if (p.state === 'content') {
         var k4 = Math.min(1, u / 0.4);
         o.headAng = -0.16 * k4 + Math.sin(t * 0.8 + p.phase) * 0.02; o.headDy = -s * 0.03 * k4;
