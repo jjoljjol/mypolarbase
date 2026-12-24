@@ -1,0 +1,11 @@
+name = "mypolarbase-verify"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+PAYPAL_ENV = "live"
+RENT_PLAN_ID = "P-8R848726R4607490XNMWHS6A"
+
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
