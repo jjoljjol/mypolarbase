@@ -2371,7 +2371,6 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       bn.appendChild(ok); document.body.appendChild(bn);
     }
   }
-  window.__mpbBecomeTenant = becomeTenant;
   function initRentButton(container) {
     if (rentBtnDone) return; rentBtnDone = true;
     var sc = document.createElement('script');
@@ -2911,9 +2910,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 
   /* ?bowl=1 | ?bowl=hotbar | ?bowl=cocoa — order-return / preview deep link opens the tasting scene */
   (function initDeepLink() {
-    var bowl = null, rent = null;
-    try { var qs = new URLSearchParams(location.search); bowl = qs.get('bowl'); rent = qs.get('rent'); } catch (e) {}
-    if (rent === '1' && window.__mpbBecomeTenant) window.__mpbBecomeTenant();
+    var bowl = null;
+    try { bowl = new URLSearchParams(location.search).get('bowl'); } catch (e) {}
     if (bowl === null || bowl === '') return;
     var id = (bowl === 'cocoa' || bowl === 'hotcocoa' || bowl === 'hot') ? 'cocoa' : (bowl === 'hotbar' || bowl === 'bar') ? 'hotbar' : 'ramen';
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
