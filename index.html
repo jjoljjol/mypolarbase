@@ -409,6 +409,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
         <button type="button" data-mood="night" aria-pressed="true">극야·오로라</button>
         <button type="button" data-mood="dawn" aria-pressed="false">푸른 여명</button>
         <button type="button" data-mood="day" aria-pressed="false">백야</button>
+        <button type="button" data-mood="festival" aria-pressed="false" data-unlock hidden>오로라 축제</button>
+        <button type="button" data-mood="rose" aria-pressed="false" data-unlock hidden>핑크 여명</button>
       </div>
       <p class="lab" id="labCup" data-i18n="cupH">창가 소품</p>
       <div class="seg" role="group" aria-labelledby="labCup">
@@ -622,7 +624,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       weatherH: '바깥 날씨', weatherAria: '바깥 날씨 선택',
       w_calm: '고요함', w_snow: '눈발', w_blizzard: '블리자드',
       moodH: '하늘 분위기', moodAria: '하늘 분위기 선택',
-      m_night: '극야·오로라', m_dawn: '푸른 여명', m_day: '백야',
+      m_night: '극야·오로라', m_dawn: '푸른 여명', m_day: '백야', m_festival: '오로라 축제', m_rose: '핑크 여명',
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
       popEyebrow: '창틀 소품 · 기지 자판기', closeAria: '닫기',
       menuH: '기지 자판기 · 가상 체험 주문',
@@ -689,7 +691,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       weatherH: 'Weather outside', weatherAria: 'Choose weather outside',
       w_calm: 'Calm', w_snow: 'Snowfall', w_blizzard: 'Blizzard',
       moodH: 'Sky mood', moodAria: 'Choose sky mood',
-      m_night: 'Polar night', m_dawn: 'Blue dawn', m_day: 'Midnight sun',
+      m_night: 'Polar night', m_dawn: 'Blue dawn', m_day: 'Midnight sun', m_festival: 'Aurora festival', m_rose: 'Rose dawn',
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
       popEyebrow: 'Window sill · base vending', closeAria: 'Close',
       menuH: 'Station vending machine · Virtual experience order',
@@ -789,7 +791,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   var state = {
     lang: initialLang,
     weather: (savedWeather === 'calm' || savedWeather === 'snow' || savedWeather === 'blizzard') ? savedWeather : 'snow',
-    mood: (savedMood === 'night' || savedMood === 'dawn' || savedMood === 'day') ? savedMood : 'night',
+    mood: (savedMood === 'night' || savedMood === 'dawn' || savedMood === 'day' || savedMood === 'festival' || savedMood === 'rose') ? savedMood : 'night',
     cup: (function () { var c = store.get(K.cup); return (c === 'cocoa' || c === 'mug') ? 'cocoa' : (c === 'hotbar' ? 'hotbar' : 'ramen'); })(),
     preset: 0, total: PRESETS[0].secs, remain: PRESETS[0].secs, running: false, endAt: 0, justDone: false,
     done: doneRec,
@@ -1078,6 +1080,18 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
         sea: ['#b1d0e0', '#5d849c', '#34566c'], cliff: ['#a9c3d2', '#4a6c83'], snow: ['#f3f8fa', '#d0e1e9', '#8fa9b9'],
         rim: 'rgba(255,255,255,.75)', penguin: '#152434', feet: '#d98a4a', belly: 0.4,
         ice: 'rgba(235,244,250,.7)', ripple: 'rgba(255,255,255,', fleck: 'rgba(255,255,255,'
+      },
+      festival: {
+        sky: ['#030814', '#0a2a3a', '#14532d'], stars: 140, haze: '#4ade80', mtnFar: '#0a2030',
+        sea: ['#134e4a', '#0a2e35', '#04141c'], cliff: ['#8fd0b9', '#234a52'], snow: ['#d9f2e4', '#9cc8b4', '#4a7060'],
+        rim: 'rgba(170,255,205,.65)', penguin: '#06140f', feet: '#e09a4a', belly: 0.3,
+        ice: 'rgba(205,245,225,.65)', ripple: 'rgba(190,250,220,', fleck: 'rgba(190,255,220,'
+      },
+      rose: {
+        sky: ['#1b1030', '#4a2545', '#c97b84'], stars: 30, haze: '#ffb3a7', mtnFar: '#2c1c38',
+        sea: ['#6b4a63', '#38263f', '#170f24'], cliff: ['#c9a3b4', '#4a3348'], snow: ['#f2dde4', '#c8a8b8', '#6e5468'],
+        rim: 'rgba(255,205,200,.65)', penguin: '#140a18', feet: '#e09a4a', belly: 0.32,
+        ice: 'rgba(245,220,228,.62)', ripple: 'rgba(250,215,220,', fleck: 'rgba(255,215,205,'
       }
     };
 
@@ -2724,6 +2738,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   requestAnimationFrame(positionHotspot);
   setTimeout(positionHotspot, 150);
 
+  try { if (localStorage.getItem('mypolarbase:unlocked') === '1') document.querySelectorAll('[data-unlock]').forEach(function (b) { b.hidden = false; }); } catch (e) {}
   /* ?bowl=1 | ?bowl=hotbar | ?bowl=cocoa — order-return / preview deep link opens the tasting scene */
   (function initDeepLink() {
     var bowl = null;
@@ -2733,6 +2748,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
     var iel = $('intro'); if (iel) iel.hidden = true;
     state.paidItem = id;
+    try { localStorage.setItem('mypolarbase:unlocked', '1'); } catch (e) {}
+    document.querySelectorAll('[data-unlock]').forEach(function (b) { b.hidden = false; });
     openTaste(id);
   })();
 
