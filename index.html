@@ -2116,11 +2116,23 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     setTimeout(function () { el.textContent = msg; }, 30);
   }
 
+  function antarcticTime() {
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        timeZone: (state.liveWx && state.liveWx.tz) || 'America/Argentina/Ushuaia',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(new Date());
+    } catch (e) {
+      var d = new Date(Date.now() - 3 * 3600 * 1000);
+      var hh = d.getUTCHours(), mm = d.getUTCMinutes();
+      return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    }
+  }
   function renderEnvButtons() {
     var t = T();
     document.querySelectorAll('[data-weather]').forEach(function (b) {
       var wv = b.getAttribute('data-weather'); b.setAttribute('aria-pressed', (wv === 'live' ? state.weatherMode === 'live' : (state.weatherMode === 'manual' && wv === state.weather)) ? 'true' : 'false');
-      b.textContent = t['w_' + b.getAttribute('data-weather')];
+      b.textContent = wv === 'live' ? t.w_live + ' ' + antarcticTime() : t['w_' + wv];
     });
     document.querySelectorAll('[data-mood]').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-mood') === state.mood ? 'true' : 'false');
@@ -2198,7 +2210,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
         wind: typeof c.wind_speed_10m === 'number' ? c.wind_speed_10m : 0,
         code: c.weather_code, isDay: c.is_day === 1,
         snowfall: typeof c.snowfall === 'number' ? c.snowfall : 0,
-        time: String(c.time || '').slice(11, 16)
+        time: String(c.time || '').slice(11, 16),
+        tz: j.timezone || 'America/Argentina/Ushuaia'
       };
       state.liveWxFailed = false;
       if (state.weatherMode === 'live') applyLiveWeather(first);
@@ -2207,6 +2220,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       renderBadges();
     });
   }
+  setInterval(renderEnvButtons, 30000);
   function startLiveWeather() {
     fetchLiveWeather(true);
     if (liveWxTimer) clearInterval(liveWxTimer);
