@@ -1881,8 +1881,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
           if (!p.pet && (p.x > vw + 60 || p.x < -60)) { penguins.splice(i, 1); continue; }
         } else if (p.state === 'dive') {
           var dk = Math.min(1, p.stateT / p.dur);
-          p.x = p.diveX0 + p.dir * p.size * 2.6 * dk;
-          p.y = p.diveY0 + (p.swimY - p.diveY0) * dk - Math.sin(dk * Math.PI) * p.size * 0.9;
+          p.x = p.diveX0 + p.dir * p.size * 2.2 * dk;
+          p.y = p.diveY0 + (p.swimY - p.diveY0) * dk - Math.sin(dk * Math.PI) * p.size * 1.15;
           if (dk >= 1) {
             p.state = 'swim'; p.stateT = 0; p.dur = 6 + Math.random() * 6; p.splashed = false;
             ripples.push({ x: p.x, y: p.swimY + 4, t0: t, life: 2.4, maxR: p.size * 1.5, alpha: 0.5, double: true });
@@ -1903,7 +1903,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
             if (!p.pet && !party && Math.random() < 0.22) {
               p.state = 'dive'; p.stateT = 0; p.dur = 0.85;
               p.diveX0 = p.x; p.diveY0 = p.y;
-              p.swimY = shelfY(p.x) + H * 0.115 + p.depth;
+              p.swimY = shelfY(p.x) - H * 0.030 + p.depth * 0.4;
             }
             else if (Math.random() < 0.6 || p.x < vw * 0.06 || p.x > vw * 0.94) pickWalk(p);
             else { p.stateT = 0; p.dur = 1.5 + Math.random() * 2.6; p.look = randomLook(); }
@@ -1975,13 +1975,15 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       var s = p.size, pose = poseOf(p, t);
       ctx.save();
       ctx.translate(p.x + p.dir * pose.bodyDx, p.y);
-      ctx.fillStyle = 'rgba(4,10,18,.25)';
-      ctx.beginPath(); ctx.ellipse(0, 1, s * 0.42, s * 0.10, 0, 0, Math.PI * 2); ctx.fill();
+      if (p.state !== 'dive' && p.state !== 'swim') {
+        ctx.fillStyle = 'rgba(4,10,18,.25)';
+        ctx.beginPath(); ctx.ellipse(0, 1, s * 0.42, s * 0.10, 0, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.translate(0, -pose.bob);
       ctx.rotate(pose.bodyRot);
       ctx.scale(p.dir, 1);
-      /* feet */
-      ctx.fillStyle = cfg.feet;
+      /* feet (hidden in the water) */
+      ctx.fillStyle = (p.state === 'dive' || p.state === 'swim') ? 'rgba(0,0,0,0)' : cfg.feet;
       ctx.beginPath(); ctx.ellipse(s * 0.10, -s * 0.02, s * 0.11, s * 0.04, 0.1, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(-s * 0.10, -s * 0.02, s * 0.11, s * 0.04, -0.1, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = cfg.penguin;
