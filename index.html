@@ -1824,10 +1824,10 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       p.tx = tx; p.dir = tx >= p.x ? 1 : -1; p.state = 'walk'; p.stateT = 0;
     }
     function spawnPenguins() {
-      var cap = party ? 8 : 3;
+      var cap = party ? 14 : 9;
       if (penguins.length >= cap) return;
       var vw = visW();
-      var n = party ? 3 : (Math.random() < 0.35 ? 2 : 1);
+      var n = party ? 4 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 3); /* 3-5 together, party 4-6 */
       var dir = Math.random() < 0.5 ? 1 : -1;
       var baseDepth = H * (0.012 + Math.random() * 0.028);
       for (var i = 0; i < n; i++) {
@@ -1851,8 +1851,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     function updatePenguins(t, dt) {
       nextSpawn -= dt;
       if (nextSpawn <= 0) {
-        if (penguins.length < (party ? 8 : 3)) spawnPenguins();
-        nextSpawn = party ? 2 + Math.random() * 3 : 14 + Math.random() * 20;
+        if (penguins.length < (party ? 14 : 9)) spawnPenguins();
+        nextSpawn = party ? 2 + Math.random() * 3 : 5 + Math.random() * 7;
       }
       var vw = visW();
       for (var i = penguins.length - 1; i >= 0; i--) {
