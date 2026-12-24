@@ -268,6 +268,14 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   .menu-actions{flex-direction:row;align-items:stretch}
   .menu-actions .order-btn{flex:2;background:linear-gradient(180deg,#FF9E4F,#F97316);color:#1d0e02;font-weight:900;box-shadow:0 6px 18px rgba(249,115,22,.35)}
   .menu-actions .preview-btn{flex:1}
+.rent-card{margin-top:12px;padding:14px;border:1.5px dashed rgba(255,196,120,.55);border-radius:16px;background:linear-gradient(180deg,rgba(255,170,90,.12),rgba(255,170,90,.04))}
+.rent-card h3{font-size:15.5px;font-weight:900;color:#FFE3C4}
+.rent-card p{font-size:12.5px;color:#E4D2BE;line-height:1.55;margin-top:4px}
+.rent-card .btn{width:100%;margin-top:10px;min-height:46px}
+.tenant-banner{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:60;text-align:center;padding:20px 30px;border-radius:20px;background:linear-gradient(180deg,rgba(64,38,22,.94),rgba(40,24,16,.94));border:1.5px solid rgba(255,196,120,.7);box-shadow:0 18px 50px rgba(0,0,0,.5);color:#ffe9d2;max-width:88vw}
+.tenant-banner h2{font-size:24px;font-weight:900}
+.tenant-banner p{font-size:14px;color:#f0d9bd;margin-top:6px;line-height:1.55}
+.tenant-banner button{margin-top:14px;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:linear-gradient(180deg,#ffb35c,#f28c3c);color:#3a1e08;font-weight:900;cursor:pointer}
 }
 .taste{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:14px 12px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
 .taste::before{content:"";position:absolute;inset:0;pointer-events:none;
@@ -393,6 +401,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <h2 id="h-menu" data-i18n="menuH">기지 자판기 · 가상 체험 주문</h2>
       <p class="sub" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.</p>
       <div class="menu-list" id="menuList"></div>
+      <div id="rentCard"></div>
       <p class="order-note" id="orderNote" aria-live="polite" style="margin-top:10px">PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.</p>
     </section>
 
@@ -568,6 +577,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
      ================================================================ */
   var CONFIG = {
     paypalUrl: '',          // 모든 메뉴 공통 기본 PayPal 링크 (항목별 paypalUrl이 있으면 그쪽이 우선)
+    rentUrl: '',            // 월 구독(랜트) PayPal 링크
     timerSecs: 180,         // 무료 3분 타이머
     order: ['ramen', 'hotbar', 'cocoa'],
     items: {
@@ -627,7 +637,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       m_night: '극야·오로라', m_dawn: '푸른 여명', m_day: '백야', m_festival: '오로라 축제', m_rose: '핑크 여명',
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
       popEyebrow: '창틀 소품 · 기지 자판기', closeAria: '닫기',
-      menuH: '기지 자판기 · 가상 체험 주문',
+      menuH: '기지 자판기 · 가상 체험 주문', rentName: '기지 한 달 살기 · Monthly Rent', rentDesc: '월 $8 · 창밖에 내 애완 펭귄 한 마리, 펭귄 파티 상시, 배경 전체 해금, 올 때마다 따뜻한 한 그릇. PayPal에서 언제든 해지할 수 있어요.', rentBtn: '한 달 랜트하기 ($8/월)',
       digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.',
       digitalTag: '디지털 가상 체험',
       orderPending: 'PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.',
@@ -694,7 +704,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       m_night: 'Polar night', m_dawn: 'Blue dawn', m_day: 'Midnight sun', m_festival: 'Aurora festival', m_rose: 'Rose dawn',
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
       popEyebrow: 'Window sill · base vending', closeAria: 'Close',
-      menuH: 'Station vending machine · Virtual experience order',
+      menuH: 'Station vending machine · Virtual experience order', rentName: 'Live at the base · Monthly Rent', rentDesc: '$8/month · your own pet penguin outside the window, penguin party anytime, all background moods unlocked, a warm bowl on every visit. Cancel anytime in PayPal.', rentBtn: 'Rent for a month ($8/mo)',
       digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; as the experience is provided immediately after payment, change-of-mind refunds are not available; if a technical problem prevents the scene from opening, we will refund you via PayPal.',
       digitalTag: 'digital virtual experience',
       orderPending: 'PayPal Business connection is being prepared · no real payment is taken.',
@@ -1059,7 +1069,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var iceFloes = [];
     var fish = null, fishTimer = 6.0, nextSpawn = 1.6;
     var cupType = state.cup, cupLang = state.lang, steam = [], steamSprite = null;
-    var tasteItem = null, boil = false, party = false;
+    var tasteItem = null, boil = false, party = false, petOn = false, petName = '';
     var cupGeom = { left: 0, top: 0, width: 1, height: 1 };
 
     var CFG = {
@@ -1511,7 +1521,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     }
     function pickWalk(p) {
       var vw = visW();
-      var tx = vw * (0.14 + Math.random() * 0.68);
+      var tx = p.pet ? vw * (0.38 + Math.random() * 0.24) : vw * (0.14 + Math.random() * 0.68);
       if (Math.abs(tx - p.x) < 14) tx = clamp(p.x + (Math.random() < 0.5 ? -1 : 1) * vw * 0.2, vw * 0.1, vw * 0.9);
       p.tx = tx; p.dir = tx >= p.x ? 1 : -1; p.state = 'walk'; p.stateT = 0;
     }
@@ -1535,6 +1545,11 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
         penguins.push(p);
       }
     }
+    function spawnPet() {
+      if (penguins.some(function (q) { return q.pet; })) return;
+      var vw = visW();
+      penguins.push({ x: vw * 0.5, depth: H * 0.03, dir: 1, size: clamp(H * 0.055, 30, 46), speed: 8, phase: 0.7, state: 'pause', stateT: 0, dur: 3, tx: vw * 0.5, look: 'back', y: H * 0.7, pet: true });
+    }
     function updatePenguins(t, dt) {
       nextSpawn -= dt;
       if (nextSpawn <= 0) {
@@ -1548,7 +1563,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
         if (p.state === 'walk') {
           p.x += p.dir * p.speed * dt * (weather === 'blizzard' ? 0.9 : 1);
           if ((p.dir > 0 && p.x >= p.tx) || (p.dir < 0 && p.x <= p.tx)) { p.x = p.tx; enterPause(p, null); }
-          if (p.x > vw + 60 || p.x < -60) { penguins.splice(i, 1); continue; }
+          if (!p.pet && (p.x > vw + 60 || p.x < -60)) { penguins.splice(i, 1); continue; }
         } else if (p.state === 'pause') {
           if (p.stateT >= p.dur) {
             if (Math.random() < 0.6 || p.x < vw * 0.06 || p.x > vw * 0.94) pickWalk(p);
@@ -1649,6 +1664,21 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       ctx.fillStyle = 'rgba(255,255,255,.9)';
       ctx.beginPath(); ctx.arc(s * 0.085, -s * 0.055, s * 0.028, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+      if (p.pet) {
+        ctx.fillStyle = '#d8433a';
+        ctx.beginPath(); ctx.ellipse(s * 0.03, -s * 0.66, s * 0.20, s * 0.075, 0.08, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-s * 0.16, -s * 0.52, s * 0.055, s * 0.16, 0.35 + Math.sin(t * 2.2 + p.phase) * 0.12, 0, Math.PI * 2); ctx.fill();
+        if (petName) {
+          ctx.save(); ctx.scale(p.dir, 1);
+          ctx.font = '700 ' + Math.max(11, s * 0.30) + 'px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(10,24,40,.55)';
+          var tw = ctx.measureText(petName).width + 14;
+          ctx.beginPath(); ctx.roundRect(-tw / 2, -s * 1.42, tw, s * 0.42, 8); ctx.fill();
+          ctx.fillStyle = '#ffe9d2'; ctx.fillText(petName, 0, -s * 1.42 + s * 0.30);
+          ctx.restore();
+        }
+      }
       ctx.restore();
     }
 
@@ -2028,6 +2058,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       setCup: function (type, lang) { cupType = (type === 'cocoa' || type === 'hotbar') ? type : 'ramen'; cupLang = lang === 'en' ? 'en' : 'ko'; },
       setTaste: function (item) { tasteItem = (item === 'ramen' || item === 'hotbar' || item === 'cocoa') ? item : null; },
       setParty: function (on) { party = !!on; if (party) { spawnPenguins(); spawnPenguins(); } },
+      setPet: function (on, name) { petOn = !!on; petName = name || ''; if (petOn) spawnPet(); },
       setBoil: function (on) { boil = !!on; },
       cupBox: function () { return { left: cupGeom.left, top: cupGeom.top, width: cupGeom.width, height: cupGeom.height }; },
       _test: {
@@ -2331,6 +2362,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       card.appendChild(top); card.appendChild(acts);
       box.appendChild(card);
     });
+    var rc = $('rentCard');
+    if (rc) {
+      rc.innerHTML = '';
+      if (CONFIG.rentUrl) {
+        var card = document.createElement('article'); card.className = 'rent-card';
+        var h = document.createElement('h3'); h.textContent = t.rentName;
+        var d = document.createElement('p'); d.textContent = t.rentDesc;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary order-btn';
+        b.textContent = t.rentBtn;
+        b.addEventListener('click', function () { var a = document.createElement('a'); a.href = CONFIG.rentUrl; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); });
+        card.appendChild(h); card.appendChild(d); card.appendChild(b); rc.appendChild(card);
+      }
+    }
     renderOrderNote();
   }
   function renderOrderNote() {
@@ -2739,10 +2783,24 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   setTimeout(positionHotspot, 150);
 
   try { if (localStorage.getItem('mypolarbase:unlocked') === '1') document.querySelectorAll('[data-unlock]').forEach(function (b) { b.hidden = false; }); } catch (e) {}
+  try { if (localStorage.getItem('mypolarbase:tenant') === '1') SCENE.setPet(true, localStorage.getItem('mypolarbase:petName') || ''); } catch (e) {}
   /* ?bowl=1 | ?bowl=hotbar | ?bowl=cocoa — order-return / preview deep link opens the tasting scene */
   (function initDeepLink() {
-    var bowl = null;
-    try { bowl = new URLSearchParams(location.search).get('bowl'); } catch (e) {}
+    var bowl = null, rent = null;
+    try { var qs = new URLSearchParams(location.search); bowl = qs.get('bowl'); rent = qs.get('rent'); } catch (e) {}
+    if (rent === '1') {
+      var firstTenant = false;
+      try { firstTenant = localStorage.getItem('mypolarbase:tenant') !== '1'; localStorage.setItem('mypolarbase:tenant', '1'); } catch (e) {}
+      SCENE.setPet(true, (function () { try { return localStorage.getItem('mypolarbase:petName') || ''; } catch (e) { return ''; } })());
+      if (firstTenant) {
+        SCENE.setParty(true);
+        var bn = document.createElement('div'); bn.className = 'tenant-banner';
+        bn.innerHTML = '<h2>\uD83D\uDC27 1\uD638 \uC138\uC785\uC790 \uC785\uC8FC!</h2><p>Welcome to MyPolarBase, tenant No.1.<br>\uCC3D\uBC16\uC5D0 \uBE68\uAC04 \uBAA9\uB3C4\uB9AC \uD398\uD321\uC774 \uB2F9\uC2E0\uC758 \uC560\uC644 \uD398\uD321\uC785\uB2C8\uB2E4.</p>';
+        var ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '\uC785\uC8FC \uC644\uB8CC';
+        ok.addEventListener('click', function () { bn.remove(); });
+        bn.appendChild(ok); document.body.appendChild(bn);
+      }
+    }
     if (bowl === null || bowl === '') return;
     var id = (bowl === 'cocoa' || bowl === 'hotcocoa' || bowl === 'hot') ? 'cocoa' : (bowl === 'hotbar' || bowl === 'bar') ? 'hotbar' : 'ramen';
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
