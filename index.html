@@ -275,6 +275,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 .tenant-banner{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:60;text-align:center;padding:20px 30px;border-radius:20px;background:linear-gradient(180deg,rgba(64,38,22,.94),rgba(40,24,16,.94));border:1.5px solid rgba(255,196,120,.7);box-shadow:0 18px 50px rgba(0,0,0,.5);color:#ffe9d2;max-width:88vw}
 .tenant-banner h2{font-size:24px;font-weight:900}
 .tenant-banner p{font-size:14px;color:#f0d9bd;margin-top:6px;line-height:1.55}
+.radio-log{min-height:74px;max-height:150px;overflow:auto;padding:10px 12px;border-radius:12px;background:rgba(8,18,30,.65);border:1px solid rgba(140,190,230,.25);font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.7;color:#bfe3c8;margin-bottom:10px}
+.radio-log .me{color:#ffd9a8}
 .tenant-banner button{margin-top:14px;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:linear-gradient(180deg,#ffb35c,#f28c3c);color:#3a1e08;font-weight:900;cursor:pointer}
 }
 .taste{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:14px 12px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
@@ -403,6 +405,22 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <div class="menu-list" id="menuList"></div>
       <div id="rentCard"></div>
       <p class="order-note" id="orderNote" aria-live="polite" style="margin-top:10px">PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.</p>
+    </section>
+
+
+    <section class="panel" aria-labelledby="h-radio" id="radioPanel">
+      <h2 id="h-radio">베이스 무전기 · CH 8</h2>
+      <p class="sub" id="radioSub">구독자(세입자) 전용 채널이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.</p>
+      <div id="radioBody" hidden>
+        <div class="radio-log" id="radioLog" aria-live="polite"></div>
+        <div class="seg" role="group" aria-label="무전 송신">
+          <button type="button" data-radio="여기는 MyPolarBase, 들리십니까? 오버.">호출</button>
+          <button type="button" data-radio="펭귄 파티 중입니다. 오버.">펭귄 보고</button>
+          <button type="button" data-radio="라면 한 그릇 보급 완료. 오버.">보급 보고</button>
+        </div>
+        <button type="button" class="btn primary" id="pttBtn" style="width:100%;margin-top:10px;min-height:48px">눌러서 송신 (PTT)</button>
+      </div>
+      <p class="sub" id="radioLocked">🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.</p>
     </section>
 
     <section class="panel" aria-labelledby="h-env">
@@ -2784,6 +2802,46 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 
   try { if (localStorage.getItem('mypolarbase:unlocked') === '1') document.querySelectorAll('[data-unlock]').forEach(function (b) { b.hidden = false; }); } catch (e) {}
   try { if (localStorage.getItem('mypolarbase:tenant') === '1') SCENE.setPet(true, localStorage.getItem('mypolarbase:petName') || ''); } catch (e) {}
+  (function initRadio() {
+    var body = $('radioBody'), locked = $('radioLocked'), log = $('radioLog');
+    if (!body || !log) return;
+    function refresh() {
+      var tenant = false;
+      try { tenant = localStorage.getItem('mypolarbase:tenant') === '1'; } catch (e) {}
+      body.hidden = !tenant; if (locked) locked.hidden = tenant;
+    }
+    refresh(); window.__mpbRadioRefresh = refresh;
+    var actx = null;
+    function staticBurst(dur) {
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        var len = Math.floor(actx.sampleRate * dur);
+        var buf = actx.createBuffer(1, len, actx.sampleRate);
+        var d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        var src = actx.createBufferSource(); src.buffer = buf;
+        var f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.6;
+        var g = actx.createGain(); g.gain.value = 0.12;
+        src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+      } catch (e) {}
+    }
+    function line(text, me) {
+      var div = document.createElement('div'); if (me) div.className = 'me';
+      div.textContent = text; log.appendChild(div); log.scrollTop = log.scrollHeight;
+    }
+    var replies = ['치직… 여기는 이웃 베이스, 잘 들립니다. 오버.', '치직익~~ 펭귄 쪽도 이상 무. 오버.', '치직… 라면 냄새가 여기까지 납니다. 오버.'];
+    function transmit(msg) {
+      staticBurst(0.35);
+      line('치직익~~ ' + msg, true);
+      setTimeout(function () { staticBurst(0.3); line(replies[Math.floor(Math.random() * replies.length)], false); }, 1400 + Math.random() * 1200);
+    }
+    document.querySelectorAll('[data-radio]').forEach(function (b) {
+      b.addEventListener('click', function () { transmit(b.getAttribute('data-radio')); });
+    });
+    var ptt = $('pttBtn');
+    if (ptt) ptt.addEventListener('click', function () { transmit('여기는 MyPolarBase, 들리십니까? 오버.'); });
+  })();
+
   /* ?bowl=1 | ?bowl=hotbar | ?bowl=cocoa — order-return / preview deep link opens the tasting scene */
   (function initDeepLink() {
     var bowl = null, rent = null;
@@ -2792,6 +2850,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       var firstTenant = false;
       try { firstTenant = localStorage.getItem('mypolarbase:tenant') !== '1'; localStorage.setItem('mypolarbase:tenant', '1'); } catch (e) {}
       SCENE.setPet(true, (function () { try { return localStorage.getItem('mypolarbase:petName') || ''; } catch (e) { return ''; } })());
+      if (window.__mpbRadioRefresh) window.__mpbRadioRefresh();
       if (firstTenant) {
         SCENE.setParty(true);
         var bn = document.createElement('div'); bn.className = 'tenant-banner';
