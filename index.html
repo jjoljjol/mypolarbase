@@ -352,6 +352,54 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     border-left:1px solid rgba(255,195,140,.18);box-shadow:-30px 0 70px rgba(0,0,0,.5)}
   .panel{padding:16px 16px 17px}
 }
+/* SIM UI: scene is the protagonist — right column dissolved into top bar, left rail, bottom dock */
+.rail,.dock{display:none}
+body.dock-ui{overflow:hidden}
+body.dock-ui .view{position:fixed;inset:0;height:100vh;height:100dvh;border-radius:0;z-index:0;box-shadow:none}
+body.dock-ui .console{position:fixed;inset:0;z-index:40;background:none;padding:0;pointer-events:none}
+body.dock-ui .console .sim-line,body.dock-ui .console .foot{display:none}
+body.dock-ui .console .panel{pointer-events:auto;display:none;position:fixed;z-index:41;overflow:auto;
+  background:linear-gradient(180deg,rgba(28,21,16,.96),rgba(18,13,10,.97));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,210,165,.08)}
+body.dock-ui .console .panel.open{display:block;animation:panelIn .28s ease both}
+@keyframes panelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+body.dock-ui .rail{display:flex;position:fixed;z-index:42;left:14px;top:50%;transform:translateY(-50%);flex-direction:column;gap:8px}
+body.dock-ui .rail button{min-height:48px;padding:8px 12px;border-radius:14px;border:1px solid rgba(220,235,255,.24);
+  background:rgba(6,12,20,.62);color:#F5EFE6;font-weight:700;font-size:13px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.dock-ui .rail button[aria-pressed="true"]{background:linear-gradient(180deg,#FFC891,#FFAA5E);color:var(--on-amber);border-color:transparent}
+body.dock-ui .dock{display:flex;position:fixed;z-index:42;left:50%;transform:translateX(-50%);
+  bottom:calc(14px + env(safe-area-inset-bottom));gap:8px;padding:8px;border-radius:22px;max-width:calc(100vw - 16px);
+  background:rgba(10,14,20,.72);border:1px solid rgba(220,235,255,.20);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 18px 44px rgba(0,0,0,.5)}
+body.dock-ui .dock-btn{min-height:52px;padding:6px 16px;border-radius:15px;border:1px solid rgba(220,235,255,.20);
+  background:rgba(255,255,255,.06);color:#F7EFE4;font-weight:800;font-size:14px;white-space:nowrap}
+body.dock-ui .dock-btn[aria-pressed="true"]{background:rgba(255,190,135,.28);border-color:rgba(255,196,140,.7)}
+body.dock-ui .dock-cta{background:linear-gradient(180deg,#FF9E4F,#F97316);color:#1d0e02;border-color:transparent;
+  box-shadow:0 6px 18px rgba(249,115,22,.4);font-size:15px}
+body.dock-ui .dock-rent{border-style:dashed;border-color:rgba(255,196,120,.65);color:#FFE3C4}
+@media (min-width:980px){
+  body.dock-ui .view-top{padding:calc(20px + env(safe-area-inset-top)) 26px 0}
+  body.dock-ui .etch{right:26px;top:calc(84px + env(safe-area-inset-top))}
+  body.dock-ui .view-bottom{left:26px;right:auto;top:calc(84px + env(safe-area-inset-top));bottom:auto}
+  body.dock-ui .console .panel{left:96px;top:130px;width:372px;max-height:calc(100dvh - 240px);
+    box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 18px 14px -18px rgba(255,196,140,.55)}
+  body.dock-ui #panel-menu{left:50%;transform:translateX(-50%);top:auto;bottom:calc(92px + env(safe-area-inset-bottom));
+    width:min(940px,calc(100vw - 190px));max-height:calc(100dvh - 210px)}
+  body.dock-ui #panel-menu.open{animation:panelInC .28s ease both}
+  @keyframes panelInC{from{opacity:0;transform:translateX(-50%) translateY(12px)}to{opacity:1;transform:translateX(-50%)}}
+  body.dock-ui #panel-menu .menu-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  body.dock-ui #radioPanel{left:auto;right:26px;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));width:460px;max-height:calc(100dvh - 210px)}
+}
+@media (max-width:979px){
+  body.dock-ui .rail{left:10px;right:10px;top:calc(118px + env(safe-area-inset-top));transform:none;flex-direction:row;overflow-x:auto;padding-bottom:2px}
+  body.dock-ui .rail button{flex:none;min-height:44px}
+  body.dock-ui .view-bottom{left:10px;right:10px;bottom:calc(150px + env(safe-area-inset-bottom))}
+  body.dock-ui .dock{flex-wrap:wrap;justify-content:center;width:calc(100vw - 16px);border-radius:20px}
+  body.dock-ui .dock-cta{flex:1 1 100%;order:-1;min-height:56px}
+  body.dock-ui .dock-btn{flex:1 1 0;padding:6px 6px;font-size:13px}
+  body.dock-ui .console .panel{left:8px;right:8px;top:auto;bottom:calc(158px + env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 300px);border-radius:20px}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
@@ -389,9 +437,12 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
           <p data-i18n="brandSub">Cyber Antarctic Station · 사이버 남극기지</p>
         </div>
       </div>
+      <span style="display:flex;gap:8px;align-items:center">
+      <button id="liveChipBtn" class="lang-btn" type="button" aria-pressed="true"></button>
       <button id="langBtn" class="lang-btn" type="button" aria-label="영어로 보기">
         <svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg><span id="langLabel">EN</span>
       </button>
+      </span>
     </header>
     <span class="etch" aria-hidden="true">AIorSI · MPB-01</span>
     <button id="cupHotspot" class="cup-hotspot" type="button" aria-label="남극라면 메뉴 열기"></button>
@@ -409,7 +460,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   <main class="console" id="console">
     <p class="sim-line"><svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg><span data-i18n="simLine">기온·풍속·교신 상태와 바깥 풍경은 실제 기상 자료가 아닌 힐링용 가상 연출입니다.</span></p>
 
-    <section class="panel" aria-labelledby="h-menu">
+    <section class="panel" id="panel-menu" aria-labelledby="h-menu">
       <h2 id="h-menu" data-i18n="menuH">기지 자판기 · 가상 체험 주문</h2>
       <p class="sub" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.</p>
       <div class="menu-list" id="menuList"></div>
@@ -435,7 +486,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <p class="sub" id="radioLocked" data-i18n="radioLocked" hidden>🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.</p>
     </section>
 
-    <section class="panel" aria-labelledby="h-env">
+    <section class="panel" id="panel-env" aria-labelledby="h-env">
       <h2 id="h-env" data-i18n="envH">바깥 풍경</h2>
       <p class="lab" id="labWeather" data-i18n="weatherH">바깥 날씨</p>
       <div class="seg" role="group" aria-labelledby="labWeather">
@@ -460,7 +511,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="h-sound">
+    <section class="panel" id="panel-sound" aria-labelledby="h-sound">
       <div class="p-head">
         <h2 id="h-sound" data-i18n="soundH">힐링 사운드 믹서</h2>
         <button id="allBtn" class="btn primary sm" type="button" aria-pressed="false">
@@ -519,7 +570,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     </section>
 
 
-    <section class="panel" aria-labelledby="h-journal">
+    <section class="panel" id="panel-journal" aria-labelledby="h-journal">
       <h2 id="h-journal" data-i18n="journalH">오늘의 기지 일지</h2>
       <p class="sub" data-i18n="journalSub">세종·장보고 기지 감성 가상 일지 — 실제 기지 기록이 아닙니다.</p>
       <p class="lab" id="labMoodToday" data-i18n="moodLabel">오늘 기분</p>
@@ -539,6 +590,20 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <p data-i18n="footer2">입력한 일지와 설정은 이 브라우저에만 저장됩니다.</p>
     </footer>
   </main>
+  <nav class="rail" id="rail" aria-label="기지 메뉴">
+    <button type="button" data-panel-toggle="panel-env" aria-pressed="false"><span data-i18n="railEnv">날씨·하늘</span></button>
+    <button type="button" data-panel-toggle="panel-sound" aria-pressed="false"><span data-i18n="railSound">사운드</span></button>
+    <button type="button" data-panel-toggle="timerPanel" aria-pressed="false"><span data-i18n="railTimer">타이머</span></button>
+    <button type="button" data-panel-toggle="panel-journal" aria-pressed="false"><span data-i18n="railJournal">일지</span></button>
+  </nav>
+  <nav class="dock" id="dock" aria-label="주문 도크">
+    <button type="button" class="dock-btn" data-panel-toggle="panel-menu" aria-pressed="false"><span data-i18n="dockMenu">자판기</span></button>
+    <button type="button" class="dock-btn dock-cta" data-order="ramen"><span data-i18n="item_ramen_name">남극라면</span> $3</button>
+    <button type="button" class="dock-btn" data-order="hotbar"><span data-i18n="item_hotbar_name">핫바</span> $2</button>
+    <button type="button" class="dock-btn" data-order="cocoa"><span data-i18n="item_cocoa_name">핫초코</span> $2</button>
+    <button type="button" class="dock-btn" data-panel-toggle="radioPanel" aria-pressed="false"><span data-i18n="dockRadio">무전기 CH 8</span></button>
+    <button type="button" class="dock-btn dock-rent" id="dockRentBtn"><span data-i18n="dockRent">랜트 $8/월</span></button>
+  </nav>
 </div>
 <div class="sr-only" id="srLive" aria-live="polite"></div>
 
@@ -676,7 +741,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       simAria: '기온·풍속·교신 상태는 힐링용 가상 연출 수치입니다',
       simLine: '기온·풍속·교신 상태와 바깥 풍경은 실제 기상 자료가 아닌 힐링용 가상 연출입니다.',
       tempLabel: '기온', windLabel: '풍속', signalGood: '교신 양호', signalWeak: '교신 약함',
-      envH: '바깥 풍경',
+      envH: '바깥 풍경', dockMenu: '자판기', dockRadio: '무전기 CH 8', dockRent: '랜트 $8/월', railEnv: '날씨·하늘', railSound: '사운드', railTimer: '타이머', railJournal: '일지',
       weatherH: '바깥 날씨', weatherAria: '바깥 날씨 선택',
       w_live: '실시간', w_calm: '고요함', w_snow: '눈발', w_blizzard: '블리자드',
       liveChip: '세종기지 실시간', liveLine: '기온·풍속은 세종과학기지({time} 현지) 실시간 자료(Open-Meteo)이고, 풍경은 그 날씨를 따라 연출됩니다. 교신 상태는 가상 연출입니다.', liveFailChip: '실시간 연결 실패', liveFailLine: '실시간 날씨를 불러오지 못해 가상 연출 수치를 보여주고 있어요.',
@@ -745,7 +810,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       simAria: 'Temperature, wind and signal are relaxing simulated values',
       simLine: 'Temperature, wind, signal and the view outside are relaxing simulations, not real weather data.',
       tempLabel: 'Temp', windLabel: 'Wind', signalGood: 'Signal good', signalWeak: 'Signal weak',
-      envH: 'Outside view',
+      envH: 'Outside view', dockMenu: 'Vending', dockRadio: 'Radio CH 8', dockRent: 'Rent $8/mo', railEnv: 'Weather', railSound: 'Sound', railTimer: 'Timer', railJournal: 'Log',
       weatherH: 'Weather outside', weatherAria: 'Choose weather outside',
       w_live: 'Live', w_calm: 'Calm', w_snow: 'Snowfall', w_blizzard: 'Blizzard',
       liveChip: 'Live · King Sejong Stn', liveLine: 'Temperature and wind are live data for King Sejong Station ({time} local, Open-Meteo); the view follows that weather. Signal is simulated.', liveFailChip: 'Live weather unavailable', liveFailLine: 'Live weather could not be loaded, so simulated values are shown.',
@@ -2160,6 +2225,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       b.setAttribute('aria-pressed', b.getAttribute('data-mood') === state.mood ? 'true' : 'false');
       b.textContent = t['m_' + b.getAttribute('data-mood')];
     });
+    var lc = $('liveChipBtn');
+    if (lc) { lc.textContent = t.w_live + ' ' + antarcticTime(); lc.setAttribute('aria-pressed', state.weatherMode === 'live' ? 'true' : 'false'); }
     var wg = document.querySelector('[data-weather]').parentNode;
     wg.setAttribute('aria-label', t.weatherAria);
     var mg = document.querySelector('[data-mood]').parentNode;
@@ -2871,6 +2938,44 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   /* ================================================================
      Events
      ================================================================ */
+  /* SIM dock UI: panels open one at a time over the scene */
+  document.body.classList.add('dock-ui');
+  function closePanels() {
+    document.querySelectorAll('.console .panel.open').forEach(function (p) { p.classList.remove('open'); });
+    document.querySelectorAll('[data-panel-toggle]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+  function openPanel(id) {
+    var p = $(id); if (!p) return;
+    var was = p.classList.contains('open');
+    closePanels();
+    if (was) return;
+    p.classList.add('open');
+    document.querySelectorAll('[data-panel-toggle="' + id + '"]').forEach(function (b) { b.setAttribute('aria-pressed', 'true'); });
+    if (id === 'panel-menu') {
+      var pc = $('paypalRentBtn');
+      if (pc && !pc.querySelector('iframe')) renderMenu();
+    }
+  }
+  document.querySelectorAll('[data-panel-toggle]').forEach(function (b) {
+    b.addEventListener('click', function () { openPanel(b.getAttribute('data-panel-toggle')); });
+  });
+  $('dockRentBtn').addEventListener('click', function () {
+    var p = $('panel-menu');
+    if (!p.classList.contains('open')) openPanel('panel-menu');
+    var rc = $('rentCard');
+    if (rc) setTimeout(function () { rc.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 60);
+  });
+  $('liveChipBtn').addEventListener('click', function () {
+    state.weatherMode = 'live';
+    store.set(K.weatherMode, 'live');
+    renderEnvButtons(); renderBadges();
+    if (state.liveWx) applyLiveWeather(true); else fetchLiveWeather(true);
+  });
+  $('view').addEventListener('click', function (e) {
+    if (e.target.closest('button, a, input, textarea')) return;
+    closePanels();
+  });
+
   langBtn.addEventListener('click', function () {
     state.lang = state.lang === 'ko' ? 'en' : 'ko';
     store.set(K.lang, state.lang);
@@ -2978,6 +3083,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!$('orderConfirm').hidden) { closeOrderConfirm(); return; }
+    if (document.querySelector('.console .panel.open')) { closePanels(); return; }
     if (state.taste) { closeTaste(); return; }
     if (popOpen()) closePop();
   });
