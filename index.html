@@ -3049,7 +3049,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     window.__mpbRadioRefresh = refresh; refresh();
     function receiveVoice(m) {
       if (typeof m.data !== 'string' || m.data.length > 400000) return;
-      if (!/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(m.data)) return;
+      if (!/^data:audio\/[a-z0-9.+-]+(;[a-z0-9.+=_-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(m.data)) return;
       staticBurstThrottled(0.25);
       var div = document.createElement('div');
       div.textContent = '치직익~~ [' + m.from.slice(0, 24) + '] ' + T().radioVoiceRecv + ' ';
@@ -3090,7 +3090,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
           voiceStream = null;
           if (btn) btn.textContent = T().radioVoice;
           if (!send || !voiceChunks.length) return;
-          var blob = new Blob(voiceChunks, { type: voiceRec.mimeType || 'audio/webm' });
+          var blob = new Blob(voiceChunks, { type: String(voiceRec.mimeType || 'audio/webm').split(';')[0] });
           if (blob.size > 280000) { line(T().radioVoiceNoMic, false); return; }
           var rd = new FileReader();
           rd.onload = function () {
