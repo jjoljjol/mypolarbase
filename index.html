@@ -1355,7 +1355,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       for (var q = 0; q < 18; q++) steam.push({ u: rnd(), sp: 0.13 + rnd() * 0.13, off: rnd(), size: 7 + rnd() * 9, sway: 0.5 + rnd() * 1.1, ph: rnd() * 6.28 });
       ridgeFar = makeRidge(101, 10);
       penguins = []; ripples = []; droplets = []; fish = null;
-      fishTimer = 6.0; nextSpawn = 1.6;
+      fishTimer = 6.0; nextSpawn = 0.4;
     }
     function scatterFlakes() {
       for (var i = 0; i < flakes.length; i++) { flakes[i].x = Math.random() * W; flakes[i].y = Math.random() * H; }
@@ -1588,6 +1588,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.beginPath(); ctx.moveTo(0, H);
       for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1] + faceH); else ctx.lineTo(pts[i][0], pts[i][1] + faceH); }
       ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = topG; ctx.fill();
+      /* foam waterline: dark wet band + white foam flecks where sea meets ice */
+      ctx.beginPath();
+      for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1] - 2); else ctx.lineTo(pts[i][0], pts[i][1] - 2); }
+      ctx.strokeStyle = 'rgba(6,24,42,.55)'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.beginPath();
+      for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1] - 4); else ctx.lineTo(pts[i][0], pts[i][1] - 4); }
+      ctx.strokeStyle = 'rgba(240,250,255,.75)'; ctx.lineWidth = 1.6; ctx.stroke();
+      for (var ff = 0; ff < 26; ff++) {
+        var fx2 = ((ff * 0.173 + 0.03 + Math.sin(t * 0.4 + ff * 2.1) * 0.008) % 1) * W;
+        var fy2 = shelfY(fx2) - 5 - (ff % 3) * 3;
+        ctx.fillStyle = 'rgba(240,250,255,' + (0.25 + 0.3 * Math.abs(Math.sin(t * 0.9 + ff * 1.7))).toFixed(3) + ')';
+        ctx.beginPath(); ctx.ellipse(fx2, fy2, 7 + (ff % 4) * 4, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+      }
       /* bright rim line */
       ctx.beginPath();
       for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1] + faceH); else ctx.lineTo(pts[i][0], pts[i][1] + faceH); }
@@ -1598,6 +1611,13 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.beginPath(); ctx.ellipse(W * 0.70, H * 0.84, W * 0.20, H * 0.022, 0.05, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.07)';
       ctx.beginPath(); ctx.ellipse(W * 0.50, H * 0.79, W * 0.30, H * 0.016, 0, 0, Math.PI * 2); ctx.fill();
+      for (var sp3 = 0; sp3 < 40; sp3++) {
+        var sx3 = ((sp3 * 0.618 + 0.05) % 1) * W;
+        var sy3 = shelfY(sx3) + H * 0.05 + ((sp3 * 0.377) % 1) * H * 0.24;
+        var sa = 0.10 + 0.35 * Math.pow(Math.abs(Math.sin(t * 1.3 + sp3 * 2.4)), 3);
+        ctx.fillStyle = 'rgba(255,255,255,' + sa.toFixed(3) + ')';
+        ctx.fillRect(sx3, sy3, 1.6, 1.6);
+      }
     }
 
     /* ---------- distant outpost on the far ridge, with a slow red beacon ----------
@@ -1903,7 +1923,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
             if (!p.pet && !party && Math.random() < 0.22) {
               p.state = 'dive'; p.stateT = 0; p.dur = 0.85;
               p.diveX0 = p.x; p.diveY0 = p.y;
-              p.swimY = shelfY(p.x) - H * 0.030 + p.depth * 0.4;
+              p.swimY = shelfY(p.x) - H * 0.052 + p.depth * 0.3;
             }
             else if (Math.random() < 0.6 || p.x < vw * 0.06 || p.x > vw * 0.94) pickWalk(p);
             else { p.stateT = 0; p.dur = 1.5 + Math.random() * 2.6; p.look = randomLook(); }
