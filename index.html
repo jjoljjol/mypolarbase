@@ -465,7 +465,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 
     <section class="panel" aria-labelledby="h-menu">
       <h2 id="h-menu" data-i18n="menuH">가상 체험 주문 · 남극라면 · 핫바 · 핫초코</h2>
-      <p class="sub" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 환불 조건은 PayPal 연결 시 확정·고지됩니다.</p>
+      <p class="sub" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.</p>
       <div class="menu-list" id="menuList"></div>
       <p class="order-note" id="orderNote" aria-live="polite" style="margin-top:10px">PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.</p>
     </section>
@@ -528,7 +528,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <button type="button" data-taste-item="hotbar" aria-pressed="false">핫바</button>
       <button type="button" data-taste-item="cocoa" aria-pressed="false">핫초코</button>
     </div>
-    <p class="taste-notice" id="tasteNotice" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 환불 조건은 PayPal 연결 시 확정·고지됩니다.</p>
+    <p class="taste-notice" id="tasteNotice" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.</p>
     <div class="taste-actions">
       <button id="tasteSoundBtn" class="btn ghost" type="button" aria-pressed="false">은은한 소리 켜기</button>
       <button id="tasteClose" class="btn primary" type="button" data-i18n="tasteClose">장면 닫기</button>
@@ -561,9 +561,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     timerSecs: 180,         // 무료 3분 타이머
     order: ['ramen', 'hotbar', 'cocoa'],
     items: {
-      ramen:  { priceKRW: 2500, priceUSD: '~$2',    paypalUrl: '' },
-      hotbar: { priceKRW: 2000, priceUSD: '~$1.50', paypalUrl: '' },
-      cocoa:  { priceKRW: 1500, priceUSD: '~$1.50', paypalUrl: '' }
+      ramen:  { priceKRW: 4400, priceUSD: '$3.00', paypalUrl: 'https://history.paypal.com/ncp/payment/WJYZC2FX9YKP2' },
+      hotbar: { priceKRW: 2900, priceUSD: '$2.00', paypalUrl: 'https://history.paypal.com/ncp/payment/PDT2RH8UA8T2G' },
+      cocoa:  { priceKRW: 2900, priceUSD: '$2.00', paypalUrl: 'https://history.paypal.com/ncp/payment/89XWDYX6JMMRE' }
     }
   };
 
@@ -618,7 +618,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
       popEyebrow: '창틀 소품 · 기지 자판기', closeAria: '닫기',
       menuH: '가상 체험 주문 · 남극라면 · 핫바 · 핫초코',
-      digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 환불 조건은 PayPal 연결 시 확정·고지됩니다.',
+      digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.',
       digitalTag: '디지털 가상 체험',
       orderPending: 'PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.',
       orderReady: 'PayPal 결제 페이지가 새 탭으로 열립니다.',
@@ -685,7 +685,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
       popEyebrow: 'Window sill · base vending', closeAria: 'Close',
       menuH: 'Virtual experience order · Ramen · Hot bar · Hot cocoa',
-      digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; refund terms will be confirmed and posted when PayPal is connected.',
+      digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; as the experience is provided immediately after payment, change-of-mind refunds are not available; if a technical problem prevents the scene from opening, we will refund you via PayPal.',
       digitalTag: 'digital virtual experience',
       orderPending: 'PayPal Business connection is being prepared · no real payment is taken.',
       orderReady: 'The PayPal checkout page opens in a new tab.',
