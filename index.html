@@ -3722,6 +3722,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     setTimeout(function () { close(false); }, 1750);
   })();
 
+  /* Visit counter (no signup, no cookies, no personal data):
+     Abacus free counter API, once per session, total + per-day keys. */
+  (function countVisit() {
+    try {
+      if (sessionStorage.getItem('mypolarbase:counted') === '1') return;
+      sessionStorage.setItem('mypolarbase:counted', '1');
+    } catch (e) {}
+    var day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    ['visits', 'visits-' + day].forEach(function (k) {
+      fetch('https://abacus.jasoncameron.dev/hit/mypolarbase/' + k, { mode: 'cors' }).catch(function () {});
+    });
+  })();
+
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
     window.addEventListener('load', function () {
       try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) {}
