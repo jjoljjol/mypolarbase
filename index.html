@@ -117,7 +117,7 @@ h1{font-size:19px;line-height:1.1;font-weight:800;letter-spacing:-.01em;color:#f
   box-shadow:inset 0 1px 0 rgba(255,210,165,.06), 0 8px 24px rgba(0,0,0,.22)}
 .panel h2{font-size:16.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3;color:var(--ink)}
 .p-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
-.sub{font-size:12.5px;color:var(--ink-dim);margin-top:4px;line-height:1.5}
+.sub{font-size:13px;color:#D8C6B2;margin-top:4px;line-height:1.55}
 .lab{display:block;font-size:13px;font-weight:700;color:var(--ink-soft);margin:12px 0 6px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg button{min-height:46px;padding:4px 6px;border-radius:12px;border:1px solid var(--line);background:var(--fill);color:var(--ink-soft);
@@ -266,7 +266,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 .menu-actions .btn{width:100%;min-height:46px;font-size:13.5px;padding:6px 12px;line-height:1.25;text-align:center}
 @media (min-width:560px){
   .menu-actions{flex-direction:row;align-items:stretch}
-  .menu-actions .order-btn{flex:2}
+  .menu-actions .order-btn{flex:2;background:linear-gradient(180deg,#FF9E4F,#F97316);color:#1d0e02;font-weight:900;box-shadow:0 6px 18px rgba(249,115,22,.35)}
   .menu-actions .preview-btn{flex:1}
 }
 .taste{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:14px 12px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
@@ -2324,7 +2324,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       var ob = document.createElement('button'); ob.type = 'button'; ob.className = 'btn primary order-btn';
       ob.setAttribute('data-order', id); ob.setAttribute('data-price', String(it.priceKRW));
       ob.setAttribute('data-paypal-url', orderUrlFor(id));
-      ob.textContent = t['item_' + id + '_order'] + ' (' + fmtPrice(id) + ' · ' + t.digitalTag + ')';
+      ob.textContent = t['item_' + id + '_order'];
       var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'btn ghost preview-btn';
       pb.setAttribute('data-preview', id); pb.textContent = t['item_' + id + '_preview'];
       acts.appendChild(ob); acts.appendChild(pb);
@@ -2375,7 +2375,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     ob.setAttribute('data-order', state.cup);
     ob.setAttribute('data-price', String(CONFIG.items[state.cup].priceKRW));
     ob.setAttribute('data-paypal-url', orderUrlFor(state.cup));
-    ob.textContent = t['item_' + state.cup + '_order'] + ' (' + fmtPrice(state.cup) + ' · ' + t.digitalTag + ')';
+    ob.textContent = t['item_' + state.cup + '_order'] + ' · ' + fmtPrice(state.cup);
     var pb = $('popPreviewBtn');
     pb.setAttribute('data-preview', state.cup);
     pb.textContent = t['item_' + state.cup + '_preview'];
