@@ -383,6 +383,13 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   <main class="console" id="console">
     <p class="sim-line"><svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg><span data-i18n="simLine">기온·풍속·교신 상태와 바깥 풍경은 실제 기상 자료가 아닌 힐링용 가상 연출입니다.</span></p>
 
+    <section class="panel" aria-labelledby="h-menu">
+      <h2 id="h-menu" data-i18n="menuH">기지 자판기 · 가상 체험 주문</h2>
+      <p class="sub" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.</p>
+      <div class="menu-list" id="menuList"></div>
+      <p class="order-note" id="orderNote" aria-live="polite" style="margin-top:10px">PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.</p>
+    </section>
+
     <section class="panel" aria-labelledby="h-env">
       <h2 id="h-env" data-i18n="envH">바깥 풍경</h2>
       <p class="lab" id="labWeather" data-i18n="weatherH">바깥 날씨</p>
@@ -463,12 +470,6 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="h-menu">
-      <h2 id="h-menu" data-i18n="menuH">가상 체험 주문 · 남극라면 · 핫바 · 핫초코</h2>
-      <p class="sub" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.</p>
-      <div class="menu-list" id="menuList"></div>
-      <p class="order-note" id="orderNote" aria-live="polite" style="margin-top:10px">PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.</p>
-    </section>
 
     <section class="panel" aria-labelledby="h-journal">
       <h2 id="h-journal" data-i18n="journalH">오늘의 기지 일지</h2>
@@ -476,9 +477,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <p class="lab" id="labMoodToday" data-i18n="moodLabel">오늘 기분</p>
       <div class="moods" id="moods" role="group" aria-labelledby="labMoodToday"></div>
       <label class="lab" for="taskInput" data-i18n="taskLabel">할 일</label>
-      <input id="taskInput" type="text" maxlength="100" autocomplete="off" placeholder="오늘 할 일 한 줄">
+      <input id="taskInput" type="text" maxlength="100" autocomplete="off" placeholder="오늘 할 일 한 줄" data-i18n-ph="taskPh">
       <label class="lab" for="noteInput" data-i18n="noteLabel">한 줄 소감</label>
-      <textarea id="noteInput" rows="2" maxlength="160" placeholder="창밖을 보며 떠오른 한 줄"></textarea>
+      <textarea id="noteInput" rows="2" maxlength="160" placeholder="창밖을 보며 떠오른 한 줄" data-i18n-ph="notePh"></textarea>
       <button id="saveBtn" class="btn primary wide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pencil"></use></svg><span data-i18n="save">일지에 남기기</span></button>
       <p class="j-status" id="jStatus" aria-live="polite"></p>
       <div class="j-head"><h3 data-i18n="recentH">지난 한 줄</h3><span id="jCount"></span></div>
@@ -617,7 +618,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       m_night: '극야·오로라', m_dawn: '푸른 여명', m_day: '백야',
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
       popEyebrow: '창틀 소품 · 기지 자판기', closeAria: '닫기',
-      menuH: '가상 체험 주문 · 남극라면 · 핫바 · 핫초코',
+      menuH: '기지 자판기 · 가상 체험 주문',
       digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.',
       digitalTag: '디지털 가상 체험',
       orderPending: 'PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.',
@@ -670,7 +671,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     en: {
       title: 'MyPolarBase · Cyber Antarctic Station',
       desc: 'MyPolarBase is a cozy simulated Antarctic station window by AIorSI: polar-night aurora, snowfall, a dark polar sea, slow penguins, wind, stove, station radio, a 25-minute cocoa timer and a one-line base log. All values and scenery are simulated, not real weather data.',
-      brandSub: 'Cyber Antarctic Station · 사이버 남극기지',
+      brandSub: 'Cyber Antarctic Station',
       langBtn: '한국어', langAria: 'Switch to Korean',
       canvasAria: 'View from a station window: snowy Antarctic night sea, ice and aurora, with a steaming cup of POLAR~AMEN ramen on the sill. Tap the sill item (ramen, hot bar or hot cocoa) to open the order menu. Occasionally a silver fish leaps and penguins wander slowly.',
       simChip: 'Simulated',
@@ -684,7 +685,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       m_night: 'Polar night', m_dawn: 'Blue dawn', m_day: 'Midnight sun',
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
       popEyebrow: 'Window sill · base vending', closeAria: 'Close',
-      menuH: 'Virtual experience order · Ramen · Hot bar · Hot cocoa',
+      menuH: 'Station vending machine · Virtual experience order',
       digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; as the experience is provided immediately after payment, change-of-mind refunds are not available; if a technical problem prevents the scene from opening, we will refund you via PayPal.',
       digitalTag: 'digital virtual experience',
       orderPending: 'PayPal Business connection is being prepared · no real payment is taken.',
@@ -694,7 +695,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       cupOpenTpl: 'Open {name} menu',
       tasteEyebrow: 'Virtual experience · digital content', tasteClose: 'Close scene', tasteSwitchAria: 'Choose experience item',
       tasteSoundOn: 'Gentle sound on', tasteSoundOff: 'Sound off',
-      item_ramen_name: 'POLAR~AMEN', item_ramen_sub: '남극라면', item_ramen_desc: 'Steaming cup ramen · chopsticks · free 3-min timer',
+      item_ramen_name: 'POLAR~AMEN', item_ramen_sub: 'Antarctic ramen', item_ramen_desc: 'Steaming cup ramen · chopsticks · free 3-min timer',
       item_ramen_order: 'Order a bowl of POLAR~AMEN', item_ramen_preview: 'Preview the eating scene',
       item_ramen_tasteTitle: 'Eating POLAR~AMEN', item_ramen_tasteLine: 'A warm bowl, here at the Antarctic base today.',
       item_ramen_timerStart: 'Start 3-min ramen timer', item_ramen_timerRun: 'Simmering…', item_ramen_timerDone: '3 minutes up — your POLAR~AMEN is ready.',
@@ -702,7 +703,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       item_hotbar_order: 'Order a HOT BAR', item_hotbar_preview: 'Preview the eating scene',
       item_hotbar_tasteTitle: 'Eating a HOT BAR', item_hotbar_tasteLine: 'A warm bite, here at the Antarctic base today.',
       item_hotbar_timerStart: 'Start 3-min hot bar timer', item_hotbar_timerRun: 'Warming up…', item_hotbar_timerDone: '3 minutes up — your HOT BAR is warm.',
-      item_cocoa_name: 'HOT COCOA', item_cocoa_sub: '핫초코', item_cocoa_desc: 'Warm mug · marshmallows · soft steam · free 3-min timer',
+      item_cocoa_name: 'HOT COCOA', item_cocoa_sub: 'Hot chocolate', item_cocoa_desc: 'Warm mug · marshmallows · soft steam · free 3-min timer',
       item_cocoa_order: 'Order a HOT COCOA', item_cocoa_preview: 'Preview the sipping scene',
       item_cocoa_tasteTitle: 'Sipping HOT COCOA', item_cocoa_tasteLine: 'A warm cup, here at the Antarctic base today.',
       item_cocoa_timerStart: 'Start 3-min hot cocoa timer', item_cocoa_timerRun: 'Warming up…', item_cocoa_timerDone: '3 minutes up — your HOT COCOA is warm.',
@@ -2322,7 +2323,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var attrUrl = String(btn.getAttribute('data-paypal-url') || '').trim();
     var url = attrUrl || orderUrlFor(id);
     if (url) {
-      if (/^https:\/\//i.test(url)) { try { window.open(url, '_blank', 'noopener'); } catch (e) {} }
+      if (/^https:\/\//i.test(url)) { var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
       return;
     }
     state.orderFlash = Date.now();
