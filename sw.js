@@ -2,7 +2,7 @@
  * Caches the page shell only. Journal entries, settings and timer totals live in
  * localStorage and are never touched by the service worker.
  */
-const CACHE = 'mypolarbase-v2';
+const CACHE = 'mypolarbase-v3';
 const SHELL = [
   './',
   './index.html',
@@ -39,8 +39,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+          /* Never cache an error page as the shell. */
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))

@@ -409,19 +409,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 
 
     <section class="panel" aria-labelledby="h-radio" id="radioPanel">
-      <h2 id="h-radio">베이스 무전기 · CH 8</h2>
-      <p class="sub" id="radioSub">구독자(세입자) 전용 채널이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.</p>
+      <h2 id="h-radio" data-i18n="radioH">베이스 무전기 · CH 8</h2>
+      <p class="sub" id="radioSub" data-i18n="radioSub">구독자(세입자) 전용 채널이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.</p>
       <div id="radioBody" hidden>
         <div class="radio-log" id="radioLog" aria-live="polite"></div>
-        <div class="seg" role="group" aria-label="무전 송신">
-          <button type="button" data-radio="여기는 MyPolarBase, 들리십니까? 오버.">호출</button>
-          <button type="button" data-radio="펭귄 파티 중입니다. 오버.">펭귄 보고</button>
-          <button type="button" data-radio="라면 한 그릇 보급 완료. 오버.">보급 보고</button>
+        <div class="seg" role="group" aria-label="무전 송신" data-i18n-aria="radioAria">
+          <button type="button" data-radio-key="radioDefaultMsg" data-i18n="radioCall">호출</button>
+          <button type="button" data-radio-text="펭귄 파티 중입니다. 오버.|Penguin party in progress. Over." data-i18n="radioPenguin">펭귄 보고</button>
+          <button type="button" data-radio-text="라면 한 그릇 보급 완료. 오버.|One bowl of ramen supplied. Over." data-i18n="radioSupply">보급 보고</button>
         </div>
-        <div style="display:flex;gap:8px;margin-top:10px"><input id="radioInput" type="text" maxlength="120" placeholder="무전 메시지… 오버" style="flex:1;min-height:48px;border-radius:12px;border:1px solid rgba(140,190,230,.35);background:rgba(8,18,30,.6);color:#eaf4ff;padding:0 14px;font-size:14px"><button type="button" class="btn primary" id="pttBtn" style="min-height:48px;padding:0 20px">송신</button></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><input id="radioInput" type="text" maxlength="120" placeholder="무전 메시지… 오버" data-i18n-ph="radioPh" style="flex:1;min-height:48px;border-radius:12px;border:1px solid rgba(140,190,230,.35);background:rgba(8,18,30,.6);color:#eaf4ff;padding:0 14px;font-size:14px"><button type="button" class="btn primary" id="pttBtn" style="min-height:48px;padding:0 20px" data-i18n="radioSend">송신</button></div>
         <p class="sub" id="radioStatus">채널 연결 중…</p>
       </div>
-      <p class="sub" id="radioLocked">🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.</p>
+      <p class="sub" id="radioLocked" data-i18n="radioLocked">🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.</p>
     </section>
 
     <section class="panel" aria-labelledby="h-env">
@@ -658,7 +658,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       m_night: '극야·오로라', m_dawn: '푸른 여명', m_day: '백야', m_festival: '오로라 축제', m_rose: '핑크 여명',
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
       popEyebrow: '창틀 소품 · 기지 자판기', closeAria: '닫기',
-      menuH: '기지 자판기 · 가상 체험 주문', rentName: '기지 한 달 살기 · Monthly Rent', rentDesc: '월 $8 · 창밖에 내 애완 펭귄 한 마리, 펭귄 파티 상시, 배경 전체 해금, 올 때마다 따뜻한 한 그릇. PayPal에서 언제든 해지할 수 있어요.', rentBtn: '한 달 랜트하기 ($8/월)',
+      menuH: '기지 자판기 · 가상 체험 주문', rentName: '기지 한 달 살기 · Monthly Rent', rentDesc: '월 $8 · 창밖에 내 애완 펭귄 한 마리, 펭귄 파티 상시, 배경 전체 해금, 올 때마다 따뜻한 한 그릇. PayPal에서 언제든 해지할 수 있어요.', rentBtn: '한 달 랜트하기 ($8/월)', rentLoadFail: 'PayPal 구독 버튼을 불러오지 못했어요. 네트워크나 광고 차단 설정을 확인해 주세요.', rentRetry: '구독 버튼 다시 불러오기',
+      radioH: '베이스 무전기 · CH 8', radioSub: '구독자(세입자) 전용 채널이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.', radioLocked: '🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.', radioAria: '무전 송신', radioCall: '호출', radioPenguin: '펭귄 보고', radioSupply: '보급 보고', radioPh: '무전 메시지… 오버', radioSend: '송신', radioConnecting: '채널 연결 중…', radioConnected: 'CH 8 연결됨 · 내 콜사인 {callsign}', radioEntered: '치직… 채널에 들어왔습니다. ({callsign})', radioFailed: '채널 연결 실패 · 잠시 후 다시 시도해 주세요', radioFailedNet: '채널 연결 실패 · 네트워크를 확인해 주세요', radioOffline: '채널 연결이 끊겼어요 · 다시 연결 중…', radioReconnecting: '채널 다시 연결 중…', radioNotConnected: '아직 채널에 연결되지 않았어요', radioDefaultMsg: '여기는 MyPolarBase, 들리십니까? 오버.',
       digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.',
       digitalTag: '디지털 가상 체험',
       orderPending: 'PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.',
@@ -725,7 +726,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       m_night: 'Polar night', m_dawn: 'Blue dawn', m_day: 'Midnight sun', m_festival: 'Aurora festival', m_rose: 'Rose dawn',
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
       popEyebrow: 'Window sill · base vending', closeAria: 'Close',
-      menuH: 'Station vending machine · Virtual experience order', rentName: 'Live at the base · Monthly Rent', rentDesc: '$8/month · your own pet penguin outside the window, penguin party anytime, all background moods unlocked, a warm bowl on every visit. Cancel anytime in PayPal.', rentBtn: 'Rent for a month ($8/mo)',
+      menuH: 'Station vending machine · Virtual experience order', rentName: 'Live at the base · Monthly Rent', rentDesc: '$8/month · your own pet penguin outside the window, penguin party anytime, all background moods unlocked, a warm bowl on every visit. Cancel anytime in PayPal.', rentBtn: 'Rent for a month ($8/mo)', rentLoadFail: 'The PayPal subscribe button could not load. Please check your network or ad-blocker settings.', rentRetry: 'Reload subscribe button',
+      radioH: 'Base radio · CH 8', radioSub: 'A tenants-only channel. Connect with other bases the classic radio way.', radioLocked: '🔒 The radio opens when you become a tenant. $8/month — the Buffy price.', radioAria: 'Radio transmit', radioCall: 'Call', radioPenguin: 'Penguin report', radioSupply: 'Supply report', radioPh: 'Radio message… over', radioSend: 'Send', radioConnecting: 'Connecting to channel…', radioConnected: 'CH 8 connected · my callsign {callsign}', radioEntered: 'Static… you are on the channel. ({callsign})', radioFailed: 'Channel connection failed · please try again shortly', radioFailedNet: 'Channel connection failed · please check your network', radioOffline: 'Channel disconnected · reconnecting…', radioReconnecting: 'Reconnecting to channel…', radioNotConnected: 'Not connected to the channel yet', radioDefaultMsg: 'This is MyPolarBase, do you copy? Over.',
       digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; as the experience is provided immediately after payment, change-of-mind refunds are not available; if a technical problem prevents the scene from opening, we will refund you via PayPal.',
       digitalTag: 'digital virtual experience',
       orderPending: 'PayPal Business connection is being prepared · no real payment is taken.',
@@ -2355,10 +2357,16 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     return String(it.paypalUrl || CONFIG.paypalUrl || '').trim();
   }
 
-  var rentBtnDone = false;
-  function becomeTenant() {
+  function isTenant() { try { return localStorage.getItem('mypolarbase:tenant') === '1'; } catch (e) { return false; } }
+  function becomeTenant(subscriptionId) {
     var first = false;
-    try { first = localStorage.getItem('mypolarbase:tenant') !== '1'; localStorage.setItem('mypolarbase:tenant', '1'); localStorage.setItem('mypolarbase:unlocked', '1'); } catch (e) {}
+    try {
+      first = localStorage.getItem('mypolarbase:tenant') !== '1';
+      localStorage.setItem('mypolarbase:tenant', '1'); localStorage.setItem('mypolarbase:unlocked', '1');
+      if (subscriptionId) localStorage.setItem('mypolarbase:subscriptionId', String(subscriptionId));
+      if (first) localStorage.setItem('mypolarbase:tenantSince', new Date().toISOString());
+    } catch (e) {}
+    state.paidItem = 'ramen';
     document.querySelectorAll('[data-unlock]').forEach(function (b) { b.hidden = false; });
     SCENE.setPet(true, (function () { try { return localStorage.getItem('mypolarbase:petName') || ''; } catch (e) { return ''; } })());
     if (window.__mpbRadioRefresh) window.__mpbRadioRefresh();
@@ -2371,17 +2379,49 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       bn.appendChild(ok); document.body.appendChild(bn);
     }
   }
+  /* PayPal SDK loads once; the button itself must re-render whenever
+     renderMenu() rebuilds the rent card (e.g. language toggle), otherwise
+     the card is left with an empty container and no way to subscribe. */
+  var rentSdkState = 'idle'; /* idle | loading | ready | failed */
+  var rentPending = [];
+  function renderRentButton(container) {
+    if (!container || !container.isConnected || !window.paypal) return;
+    container.innerHTML = '';
+    window.paypal.Buttons({
+      style: { shape: 'rect', color: 'gold', layout: 'vertical', label: 'subscribe' },
+      createSubscription: function (data, actions) { return actions.subscription.create({ plan_id: CONFIG.rentPlanId }); },
+      onApprove: function (data) { becomeTenant(data && data.subscriptionID); openTaste('ramen'); }
+    }).render(container).catch(function () { showRentFallback(container); });
+  }
+  function showRentFallback(container) {
+    if (!container || !container.isConnected) return;
+    var t = T();
+    container.innerHTML = '';
+    var p = document.createElement('p'); p.className = 'order-note'; p.textContent = t.rentLoadFail;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost';
+    b.style.marginTop = '8px'; b.textContent = t.rentRetry;
+    b.addEventListener('click', function () { rentSdkState = 'idle'; initRentButton(container); });
+    container.appendChild(p); container.appendChild(b);
+  }
   function initRentButton(container) {
-    if (rentBtnDone) return; rentBtnDone = true;
+    if (rentSdkState === 'ready') { renderRentButton(container); return; }
+    if (rentSdkState === 'failed') { showRentFallback(container); return; }
+    rentPending.push(container);
+    if (rentSdkState === 'loading') return;
+    rentSdkState = 'loading';
     var sc = document.createElement('script');
     sc.src = 'https://www.paypal.com/sdk/js?client-id=' + CONFIG.rentClientId + '&vault=true&intent=subscription';
     sc.onload = function () {
-      if (!window.paypal) return;
-      window.paypal.Buttons({
-        style: { shape: 'rect', color: 'gold', layout: 'vertical', label: 'subscribe' },
-        createSubscription: function (data, actions) { return actions.subscription.create({ plan_id: CONFIG.rentPlanId }); },
-        onApprove: function (data) { becomeTenant(); openTaste('ramen'); }
-      }).render(container);
+      var pending = rentPending; rentPending = [];
+      if (!window.paypal) { rentSdkState = 'failed'; pending.forEach(showRentFallback); return; }
+      rentSdkState = 'ready';
+      /* Only the newest container is still in the DOM; render into that one. */
+      pending.forEach(renderRentButton);
+    };
+    sc.onerror = function () {
+      rentSdkState = 'failed';
+      var pending = rentPending; rentPending = [];
+      pending.forEach(showRentFallback);
     };
     document.head.appendChild(sc);
   }
@@ -2602,7 +2642,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     if (viewEl) { viewEl.classList.toggle('tasting', on); if (!on) viewEl.classList.remove('paid'); }
     if (!on) return;
     var id = state.taste;
-    var paid = state.paidItem === id;
+    /* Tenants get the warm bowl on every visit (rent card promise), not the preview. */
+    var paid = state.paidItem === id || (isTenant() && id === 'ramen');
     el.classList.toggle('paid', paid);
     el.classList.toggle('preview', !paid);
     if (viewEl) viewEl.classList.toggle('paid', paid);
@@ -2634,7 +2675,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     SCENE.setTaste(id);
     if (tasteSound) AUDIO.tasteSet(true, id);
     renderTaste();
-    setBowlParam(id);
+    /* Only a paid/tenant scene may leave ?bowl= in the URL. A preview must not,
+       or reloading/sharing that URL would reopen it as a paid scene. */
+    if (state.paidItem === id || (isTenant() && id === 'ramen')) setBowlParam(id); else clearBowlParam();
     bumpLive(T()['item_' + id + '_tasteTitle']);
   }
   function openTaste(id) { closePop(); setTaste(id); }
@@ -2677,6 +2720,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var sw = document.querySelector('.sim-line span'); if (sw) sw.textContent = t.simLine;
     renderEnvButtons(); renderBadges(); renderMoods(); renderJournal(); renderCups(); updateTimerDisplay(); updateSoundUI();
     renderMenu(); renderPop(); renderTaste();
+    if (window.__mpbRadioLang) window.__mpbRadioLang();
     if (state.jMsg) setJMsg(state.jMsg.key, state.jMsg.err);
     if (pendingDelId && lastDelBtn) {
       lastDelBtn.textContent = t.delConfirm;
@@ -2867,12 +2911,24 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     }
     function line(text, me) {
       var div = document.createElement('div'); if (me) div.className = 'me';
-      div.textContent = text; log.appendChild(div); log.scrollTop = log.scrollHeight;
+      div.textContent = text; log.appendChild(div);
+      /* Public channel: cap the log so a flood cannot grow the page without bound. */
+      while (log.children.length > 60) log.removeChild(log.firstChild);
+      log.scrollTop = log.scrollHeight;
+    }
+    var lastStaticAt = 0;
+    function staticBurstThrottled(dur) {
+      var now = Date.now();
+      if (now - lastStaticAt < 1000) return;
+      lastStaticAt = now; staticBurst(dur);
     }
     var callsign = '';
     try { callsign = localStorage.getItem('mypolarbase:callsign') || ''; if (!callsign) { callsign = 'BASE-' + Math.random().toString(36).slice(2, 6).toUpperCase(); localStorage.setItem('mypolarbase:callsign', callsign); } } catch (e) { callsign = 'BASE-????'; }
     var mqttClient = null, TOPIC = 'mypolarbase/ch8/v1';
-    function setStatus(t) { var el = $('radioStatus'); if (el) el.textContent = t; }
+    var lastStatusKey = 'radioConnecting';
+    function setStatus(key) { lastStatusKey = key; var el = $('radioStatus'); if (el) el.textContent = T()[key].replace('{callsign}', callsign); }
+    window.__mpbRadioLang = function () { setStatus(lastStatusKey); };
+    setStatus('radioConnecting');
     function connectRadio() {
       if (mqttClient) return;
       var sc = document.createElement('script');
@@ -2880,30 +2936,45 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       sc.onload = function () {
         try {
           mqttClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: 'mpb-' + Math.random().toString(36).slice(2, 10), clean: true, connectTimeout: 8000 });
-          mqttClient.on('connect', function () { mqttClient.subscribe(TOPIC); setStatus('CH 8 연결됨 · 내 콜사인 ' + callsign); line('치직… 채널에 들어왔습니다. (' + callsign + ')', false); });
+          var greeted = false;
+          mqttClient.on('connect', function () { mqttClient.subscribe(TOPIC); setStatus('radioConnected'); if (!greeted) { greeted = true; line(T().radioEntered.replace('{callsign}', callsign), false); } });
           mqttClient.on('message', function (topic, payload) {
-            try { var m = JSON.parse(payload.toString()); if (m.from === callsign) return; staticBurst(0.25); line('치직익~~ [' + m.from + '] ' + m.text, false); } catch (e) {}
+            try {
+              var m = JSON.parse(payload.toString());
+              if (!m || typeof m.from !== 'string' || typeof m.text !== 'string') return;
+              if (m.from === callsign) return;
+              staticBurstThrottled(0.25);
+              line('치직익~~ [' + m.from.slice(0, 24) + '] ' + m.text.slice(0, 200), false);
+            } catch (e) {}
           });
-          mqttClient.on('error', function () { setStatus('채널 연결 실패 · 잠시 후 다시 시도해 주세요'); });
-        } catch (e) { setStatus('채널 연결 실패'); }
+          mqttClient.on('error', function () { setStatus('radioFailed'); });
+          mqttClient.on('offline', function () { setStatus('radioOffline'); });
+          mqttClient.on('reconnect', function () { setStatus('radioReconnecting'); });
+        } catch (e) { setStatus('radioFailed'); }
       };
-      sc.onerror = function () { setStatus('채널 연결 실패 · 네트워크를 확인해 주세요'); };
+      sc.onerror = function () { setStatus('radioFailedNet'); };
       document.head.appendChild(sc);
     }
     var origRefresh = refresh;
     refresh = function () { origRefresh(); var tenant = false; try { tenant = localStorage.getItem('mypolarbase:tenant') === '1'; } catch (e) {} if (tenant) connectRadio(); };
     window.__mpbRadioRefresh = refresh; refresh();
     function transmit(msg) {
+      msg = String(msg || '').slice(0, 200);
       staticBurst(0.35);
       line('치직익~~ [' + callsign + '] ' + msg, true);
       if (mqttClient && mqttClient.connected) mqttClient.publish(TOPIC, JSON.stringify({ from: callsign, text: msg, ts: Date.now() }));
-      else setStatus('아직 채널에 연결되지 않았어요');
+      else setStatus('radioNotConnected');
     }
-    document.querySelectorAll('[data-radio]').forEach(function (b) {
-      b.addEventListener('click', function () { transmit(b.getAttribute('data-radio')); });
+    document.querySelectorAll('[data-radio-key],[data-radio-text]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-radio-key');
+        if (k) { transmit(T()[k]); return; }
+        var parts = String(b.getAttribute('data-radio-text') || '').split('|');
+        transmit(state.lang === 'en' ? (parts[1] || parts[0]) : parts[0]);
+      });
     });
     var ptt = $('pttBtn'), rin = $('radioInput');
-    function sendInput() { var v = rin && rin.value.trim(); transmit(v || '여기는 MyPolarBase, 들리십니까? 오버.'); if (rin) rin.value = ''; }
+    function sendInput() { var v = rin && rin.value.trim(); transmit(v || T().radioDefaultMsg); if (rin) rin.value = ''; }
     if (ptt) ptt.addEventListener('click', sendInput);
     if (rin) rin.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendInput(); });
   })();
@@ -2913,7 +2984,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var bowl = null;
     try { bowl = new URLSearchParams(location.search).get('bowl'); } catch (e) {}
     if (bowl === null || bowl === '') return;
-    var id = (bowl === 'cocoa' || bowl === 'hotcocoa' || bowl === 'hot') ? 'cocoa' : (bowl === 'hotbar' || bowl === 'bar') ? 'hotbar' : 'ramen';
+    /* Exact return values only — a nonsense ?bowl=xyz must not open a paid scene. */
+    var id = bowl === '1' ? 'ramen' : (bowl === 'hotbar' || bowl === 'cocoa') ? bowl : null;
+    if (!id) { clearBowlParam(); return; }
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
     var iel = $('intro'); if (iel) iel.hidden = true;
     state.paidItem = id;
