@@ -286,6 +286,12 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 .taste-switch button[aria-pressed="true"]{background:linear-gradient(180deg,#FFC891,#FFAA5E);border-color:transparent;color:var(--on-amber);font-weight:800}
 .taste-notice{font-size:11.5px;line-height:1.55;color:#E4D2BE;background:rgba(255,166,96,.10);border:1px solid rgba(255,190,135,.30);border-radius:12px;padding:8px 10px;margin-top:11px}
 .taste-actions{display:flex;gap:8px;margin-top:11px}
+.taste.preview .taste-card{filter:saturate(.72) brightness(.92)}
+.taste.paid .taste-card{border-color:rgba(255,196,120,.75);box-shadow:0 0 0 1px rgba(255,196,120,.35),0 18px 60px rgba(255,150,60,.28),0 24px 70px rgba(0,0,0,.55)}
+.taste.paid .taste-eyebrow{color:#FFD9A3}
+.taste-stamp{display:none;margin-top:11px;padding:9px 12px;border:1.5px dashed rgba(255,196,120,.65);border-radius:12px;color:#FFE3C4;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-align:center;transform:rotate(-1.2deg)}
+.taste.paid .taste-stamp{display:block}
+.view.tasting.paid .frame{background:linear-gradient(180deg, rgba(3,7,13,.55) 0%, rgba(3,7,13,0) 21%),radial-gradient(130% 80% at 50% 114%, rgba(255,160,70,.55), rgba(255,160,70,0) 64%),radial-gradient(80% 70% at 100% 0%, rgba(110,175,255,.10), transparent 60%),linear-gradient(0deg, rgba(10,6,4,.20), rgba(10,6,4,0) 28%)}
 .taste-actions .btn{flex:1;min-height:46px;font-size:13.5px;padding:0 10px}
 @media (hover:hover){
   .cup-hotspot:hover{box-shadow:0 0 0 2px rgba(255,214,170,.34)}
@@ -529,6 +535,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <button type="button" data-taste-item="hotbar" aria-pressed="false">핫바</button>
       <button type="button" data-taste-item="cocoa" aria-pressed="false">핫초코</button>
     </div>
+    <p class="taste-stamp" id="tasteStamp"></p>
     <p class="taste-notice" id="tasteNotice" data-i18n="digitalNotice">실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.</p>
     <div class="taste-actions">
       <button id="tasteSoundBtn" class="btn ghost" type="button" aria-pressed="false">은은한 소리 켜기</button>
@@ -626,7 +633,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       orderGeneral: '일부 메뉴는 PayPal 비즈니스 연결 준비 중입니다.',
       bowlFree: '무료 3분 타이머', doneShort: '완료',
       cupOpenTpl: '{name} 메뉴 열기',
-      tasteEyebrow: '가상 체험 · 디지털 콘텐츠', tasteClose: '장면 닫기', tasteSwitchAria: '체험 메뉴 선택',
+      tasteEyebrow: '가상 체험 · 디지털 콘텐츠', tastePreviewEyebrow: '미리보기 · 결제하면 화면이 더 따뜻해져요', tastePaidEyebrow: '기지 보급 완료 · 결제해 주셔서 감사합니다', tasteStamp: 'MPB 보급 스탬프 · {item} · {date}', tasteClose: '장면 닫기', tasteSwitchAria: '체험 메뉴 선택',
       tasteSoundOn: '은은한 소리 켜기', tasteSoundOff: '소리 끄기',
       item_ramen_name: '남극라면', item_ramen_sub: 'POLAR~AMEN', item_ramen_desc: '김 오르는 컵라면 · 젓가락 · 무료 3분 타이머',
       item_ramen_order: '남극라면 한 그릇 주문하기', item_ramen_preview: '먹는 장면 미리보기',
@@ -693,7 +700,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       orderGeneral: 'Some items are still waiting for the PayPal Business connection.',
       bowlFree: 'Free 3-min timer', doneShort: 'Done',
       cupOpenTpl: 'Open {name} menu',
-      tasteEyebrow: 'Virtual experience · digital content', tasteClose: 'Close scene', tasteSwitchAria: 'Choose experience item',
+      tasteEyebrow: 'Virtual experience · digital content', tastePreviewEyebrow: 'Preview · the scene gets warmer after payment', tastePaidEyebrow: 'Supplied by the base · thank you for your order', tasteStamp: 'MPB supply stamp · {item} · {date}', tasteClose: 'Close scene', tasteSwitchAria: 'Choose experience item',
       tasteSoundOn: 'Gentle sound on', tasteSoundOff: 'Sound off',
       item_ramen_name: 'POLAR~AMEN', item_ramen_sub: 'Antarctic ramen', item_ramen_desc: 'Steaming cup ramen · chopsticks · free 3-min timer',
       item_ramen_order: 'Order a bowl of POLAR~AMEN', item_ramen_preview: 'Preview the eating scene',
@@ -789,7 +796,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     jMood: clamp(parseInt(store.get(K.jMood), 10) || 0, 0, MOOD_LIST.length - 1),
     sound: {},
     bowl: { total: CONFIG.timerSecs, remain: CONFIG.timerSecs, running: false, endAt: 0, done: false },
-    taste: null,
+    taste: null, paidItem: null,
     orderFlash: 0
   };
   CHANNEL_NAMES.forEach(function (n) {
@@ -1050,7 +1057,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var iceFloes = [];
     var fish = null, fishTimer = 6.0, nextSpawn = 1.6;
     var cupType = state.cup, cupLang = state.lang, steam = [], steamSprite = null;
-    var tasteItem = null, boil = false;
+    var tasteItem = null, boil = false, party = false;
     var cupGeom = { left: 0, top: 0, width: 1, height: 1 };
 
     var CFG = {
@@ -1495,13 +1502,14 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       p.tx = tx; p.dir = tx >= p.x ? 1 : -1; p.state = 'walk'; p.stateT = 0;
     }
     function spawnPenguins() {
-      if (penguins.length >= 3) return;
+      var cap = party ? 8 : 3;
+      if (penguins.length >= cap) return;
       var vw = visW();
-      var n = Math.random() < 0.35 ? 2 : 1;
+      var n = party ? 3 : (Math.random() < 0.35 ? 2 : 1);
       var dir = Math.random() < 0.5 ? 1 : -1;
       var baseDepth = H * (0.012 + Math.random() * 0.028);
       for (var i = 0; i < n; i++) {
-        if (penguins.length >= 3) break;
+        if (penguins.length >= cap) break;
         var size = clamp(H * 0.045, 24, 40) + Math.random() * 5;
         var p = {
           x: dir > 0 ? -34 - i * 42 : vw + 34 + i * 42,
@@ -1509,15 +1517,15 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
           dir: dir, size: size, speed: 9 + Math.random() * 5,
           phase: Math.random() * 6.28, state: 'walk', stateT: 0, dur: 0, tx: 0, look: 'around', y: H * 0.7
         };
-        p.tx = vw * (0.16 + Math.random() * 0.64);
+        p.tx = party ? vw * (0.22 + Math.random() * 0.5) : vw * (0.16 + Math.random() * 0.64);
         penguins.push(p);
       }
     }
     function updatePenguins(t, dt) {
       nextSpawn -= dt;
       if (nextSpawn <= 0) {
-        if (penguins.length < 3) spawnPenguins();
-        nextSpawn = 14 + Math.random() * 20;
+        if (penguins.length < (party ? 8 : 3)) spawnPenguins();
+        nextSpawn = party ? 2 + Math.random() * 3 : 14 + Math.random() * 20;
       }
       var vw = visW();
       for (var i = penguins.length - 1; i >= 0; i--) {
@@ -1540,6 +1548,12 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
           if (p.stateT >= p.dur) { p.state = 'content'; p.stateT = 0; p.dur = 2.8 + Math.random() * 1.8; }
         } else if (p.state === 'content') {
           if (p.stateT >= p.dur) enterPause(p, 'around');
+        } else if (p.state === 'dance') {
+          if (!party) enterPause(p, 'around');
+          else if (p.stateT >= p.dur) { p.stateT = 0; p.dur = 2.4 + Math.random() * 2.4; if (Math.random() < 0.35) pickWalk(p); }
+        }
+        if (party && (p.state === 'pause' || p.state === 'watch' || p.state === 'content') && Math.random() < dt * 0.8) {
+          p.state = 'dance'; p.stateT = 0; p.dur = 2.4 + Math.random() * 2.4;
         }
         p.y = shelfY(p.x) + H * 0.022 + 3 + p.depth;
       }
@@ -1570,6 +1584,12 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       } else if (p.state === 'eat') {
         var mw = Math.sin(u * 24);
         o.headAng = 0.20 + mw * 0.16; o.headDy = mw * s * 0.055; o.bodyRot = mw * 0.022;
+      } else if (p.state === 'dance') {
+        var beat = t * 6.2 + p.phase;
+        o.bob = Math.abs(Math.sin(beat)) * s * 0.09;
+        o.bodyRot = Math.sin(beat) * 0.15;
+        o.headAng = Math.sin(beat * 0.5) * 0.32;
+        o.headDy = -Math.abs(Math.sin(beat)) * s * 0.03;
       } else if (p.state === 'content') {
         var k4 = Math.min(1, u / 0.4);
         o.headAng = -0.16 * k4 + Math.sin(t * 0.8 + p.phase) * 0.02; o.headDy = -s * 0.03 * k4;
@@ -1600,7 +1620,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       ctx.beginPath(); ctx.ellipse(s * 0.06, -s * 0.38, s * 0.14, s * 0.27, 0, 0, Math.PI * 2); ctx.fill();
       /* flipper */
       ctx.fillStyle = cfg.penguin;
-      var wing = Math.sin(t * 2.4 + p.phase) * 0.10 + (p.state === 'eat' ? Math.sin(p.stateT * 24) * 0.18 : 0);
+      var wing = Math.sin(t * 2.4 + p.phase) * 0.10 + (p.state === 'eat' ? Math.sin(p.stateT * 24) * 0.18 : 0) + (p.state === 'dance' ? Math.sin(t * 6.2 + p.phase) * 0.55 : 0);
       ctx.beginPath(); ctx.ellipse(-s * 0.19, -s * 0.47, s * 0.075, s * 0.20, 0.55 + wing, 0, Math.PI * 2); ctx.fill();
       /* head */
       ctx.save();
@@ -1993,6 +2013,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       setMood: function (m) { mood = m; },
       setCup: function (type, lang) { cupType = (type === 'cocoa' || type === 'hotbar') ? type : 'ramen'; cupLang = lang === 'en' ? 'en' : 'ko'; },
       setTaste: function (item) { tasteItem = (item === 'ramen' || item === 'hotbar' || item === 'cocoa') ? item : null; },
+      setParty: function (on) { party = !!on; if (party) { spawnPenguins(); spawnPenguins(); } },
       setBoil: function (on) { boil = !!on; },
       cupBox: function () { return { left: cupGeom.left, top: cupGeom.top, width: cupGeom.width, height: cupGeom.height }; },
       _test: {
@@ -2462,9 +2483,17 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var t = T(); var el = tasteEl; if (!el) return;
     var on = !!state.taste;
     el.hidden = !on;
-    if (viewEl) viewEl.classList.toggle('tasting', on);
+    if (viewEl) { viewEl.classList.toggle('tasting', on); if (!on) viewEl.classList.remove('paid'); }
     if (!on) return;
     var id = state.taste;
+    var paid = state.paidItem === id;
+    el.classList.toggle('paid', paid);
+    el.classList.toggle('preview', !paid);
+    if (viewEl) viewEl.classList.toggle('paid', paid);
+    document.querySelector('.taste-eyebrow').textContent = paid ? t.tastePaidEyebrow : t.tastePreviewEyebrow;
+    SCENE.setParty(paid);
+    var stamp = $('tasteStamp');
+    if (stamp) stamp.textContent = t.tasteStamp.replace('{item}', t['item_' + id + '_name']).replace('{date}', new Date().toISOString().slice(0, 10));
     $('tasteTitle').textContent = t['item_' + id + '_tasteTitle'];
     $('tasteLine').textContent = t['item_' + id + '_tasteLine'];
     el.setAttribute('data-item', id);
@@ -2495,7 +2524,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   function openTaste(id) { closePop(); setTaste(id); }
   function closeTaste() {
     state.taste = null;
-    SCENE.setTaste(null);
+    SCENE.setTaste(null); SCENE.setParty(false);
     if (tasteSound) { tasteSound = false; AUDIO.tasteSet(false, state.cup); }
     renderTaste();
     clearBowlParam();
@@ -2703,6 +2732,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var id = (bowl === 'cocoa' || bowl === 'hotcocoa' || bowl === 'hot') ? 'cocoa' : (bowl === 'hotbar' || bowl === 'bar') ? 'hotbar' : 'ramen';
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
     var iel = $('intro'); if (iel) iel.hidden = true;
+    state.paidItem = id;
     openTaste(id);
   })();
 
