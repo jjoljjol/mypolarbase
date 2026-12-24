@@ -2936,7 +2936,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       setTimeout(function () { n.classList.remove('flash'); }, 760);
     });
   }
-  var pendingOrderUrl = '';
+  var pendingOrderUrl = '', pendingOrderId = '';
   function openPayPalPopup(url) {
     var w = Math.min(520, window.screen.availWidth || 520);
     var h = Math.min(760, window.screen.availHeight || 760);
@@ -2959,7 +2959,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     var url = attrUrl || orderUrlFor(id);
     if (url && /^https:\/\//i.test(url)) {
       var t = T();
-      pendingOrderUrl = url;
+      pendingOrderUrl = url; pendingOrderId = id;
       $('orderConfirmTitle').textContent = t.orderConfirmTitle;
       $('orderConfirmStrong').textContent = t.orderConfirmStrong;
       $('orderConfirmRefund').textContent = t.orderConfirmRefund;
@@ -3347,6 +3347,10 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
   $('tasteClose').addEventListener('click', closeTaste);
   $('orderConfirmNo').addEventListener('click', closeOrderConfirm);
   $('orderConfirmYes').addEventListener('click', function () {
+    /* Order intent: the PayPal return (?bowl=) is honoured only for a checkout
+       this browser actually started, within 2 hours, once. A shared/guessed
+       ?bowl=1 link alone opens nothing paid. */
+    try { localStorage.setItem('mypolarbase:orderIntent', JSON.stringify({ id: pendingOrderId, ts: Date.now() })); } catch (e) {}
     var url = pendingOrderUrl;
     closeOrderConfirm();
     if (url) openPayPalPopup(url);
@@ -3607,11 +3611,14 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     /* Exact return values only — a nonsense ?bowl=xyz must not open a paid scene. */
     var id = bowl === '1' ? 'ramen' : (bowl === 'hotbar' || bowl === 'cocoa') ? bowl : null;
     if (!id) { clearBowlParam(); return; }
+    var intent = null;
+    try { intent = JSON.parse(localStorage.getItem('mypolarbase:orderIntent') || 'null'); } catch (e) {}
+    var fresh = intent && intent.id === id && (Date.now() - intent.ts) < 2 * 60 * 60 * 1000;
+    try { localStorage.removeItem('mypolarbase:orderIntent'); } catch (e) {}
+    if (!fresh) { clearBowlParam(); return; } /* no checkout started here: not a paid return */
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
     var iel = $('intro'); if (iel) iel.hidden = true;
     state.paidItem = id;
-    try { localStorage.setItem('mypolarbase:unlocked', '1'); } catch (e) {}
-    document.querySelectorAll('[data-unlock]').forEach(function (b) { b.hidden = false; });
     openTaste(id);
   })();
 
