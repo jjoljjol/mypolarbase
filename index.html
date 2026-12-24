@@ -418,7 +418,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
           <button type="button" data-radio="펭귄 파티 중입니다. 오버.">펭귄 보고</button>
           <button type="button" data-radio="라면 한 그릇 보급 완료. 오버.">보급 보고</button>
         </div>
-        <button type="button" class="btn primary" id="pttBtn" style="width:100%;margin-top:10px;min-height:48px">눌러서 송신 (PTT)</button>
+        <div style="display:flex;gap:8px;margin-top:10px"><input id="radioInput" type="text" maxlength="120" placeholder="무전 메시지… 오버" style="flex:1;min-height:48px;border-radius:12px;border:1px solid rgba(140,190,230,.35);background:rgba(8,18,30,.6);color:#eaf4ff;padding:0 14px;font-size:14px"><button type="button" class="btn primary" id="pttBtn" style="min-height:48px;padding:0 20px">송신</button></div>
+        <p class="sub" id="radioStatus">채널 연결 중…</p>
       </div>
       <p class="sub" id="radioLocked">🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.</p>
     </section>
@@ -596,6 +597,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   var CONFIG = {
     paypalUrl: '',          // 모든 메뉴 공통 기본 PayPal 링크 (항목별 paypalUrl이 있으면 그쪽이 우선)
     rentUrl: '',            // 월 구독(랜트) PayPal 링크
+    rentPlanId: 'P-8R848726R4607490XNMWHS6A',
+    rentClientId: 'BAAhLPrUVWfG3nXBvvPf2UrCpWR5ONripTrIRoN2tk6-RJzlIvJjHsD7Gn6DfF1xDv9L4q31T9Ll8ZEO6c',
     timerSecs: 180,         // 무료 3분 타이머
     order: ['ramen', 'hotbar', 'cocoa'],
     items: {
@@ -2352,6 +2355,37 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     return String(it.paypalUrl || CONFIG.paypalUrl || '').trim();
   }
 
+  var rentBtnDone = false;
+  function becomeTenant() {
+    var first = false;
+    try { first = localStorage.getItem('mypolarbase:tenant') !== '1'; localStorage.setItem('mypolarbase:tenant', '1'); localStorage.setItem('mypolarbase:unlocked', '1'); } catch (e) {}
+    document.querySelectorAll('[data-unlock]').forEach(function (b) { b.hidden = false; });
+    SCENE.setPet(true, (function () { try { return localStorage.getItem('mypolarbase:petName') || ''; } catch (e) { return ''; } })());
+    if (window.__mpbRadioRefresh) window.__mpbRadioRefresh();
+    if (first) {
+      SCENE.setParty(true);
+      var bn = document.createElement('div'); bn.className = 'tenant-banner';
+      bn.innerHTML = '<h2>\uD83D\uDC27 1\uD638 \uC138\uC785\uC790 \uC785\uC8FC!</h2><p>Welcome to MyPolarBase, tenant No.1.<br>\uCC3D\uBC16\uC5D0 \uBE68\uAC04 \uBAA9\uB3C4\uB9AC \uD398\uD321\uC774 \uB2F9\uC2E0\uC758 \uC560\uC644 \uD398\uD321\uC785\uB2C8\uB2E4. \uBB34\uC804\uAE30 CH 8\uB3C4 \uC5F4\uB838\uC5B4\uC694.</p>';
+      var ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '\uC785\uC8FC \uC644\uB8CC';
+      ok.addEventListener('click', function () { bn.remove(); });
+      bn.appendChild(ok); document.body.appendChild(bn);
+    }
+  }
+  window.__mpbBecomeTenant = becomeTenant;
+  function initRentButton(container) {
+    if (rentBtnDone) return; rentBtnDone = true;
+    var sc = document.createElement('script');
+    sc.src = 'https://www.paypal.com/sdk/js?client-id=' + CONFIG.rentClientId + '&vault=true&intent=subscription';
+    sc.onload = function () {
+      if (!window.paypal) return;
+      window.paypal.Buttons({
+        style: { shape: 'rect', color: 'gold', layout: 'vertical', label: 'subscribe' },
+        createSubscription: function (data, actions) { return actions.subscription.create({ plan_id: CONFIG.rentPlanId }); },
+        onApprove: function (data) { becomeTenant(); openTaste('ramen'); }
+      }).render(container);
+    };
+    document.head.appendChild(sc);
+  }
   function renderMenu() {
     var box = $('menuList'); if (!box) return;
     var t = T(); box.innerHTML = '';
@@ -2383,14 +2417,21 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     var rc = $('rentCard');
     if (rc) {
       rc.innerHTML = '';
-      if (CONFIG.rentUrl) {
+      if (CONFIG.rentUrl || CONFIG.rentPlanId) {
         var card = document.createElement('article'); card.className = 'rent-card';
         var h = document.createElement('h3'); h.textContent = t.rentName;
         var d = document.createElement('p'); d.textContent = t.rentDesc;
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary order-btn';
-        b.textContent = t.rentBtn;
-        b.addEventListener('click', function () { var a = document.createElement('a'); a.href = CONFIG.rentUrl; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); });
-        card.appendChild(h); card.appendChild(d); card.appendChild(b); rc.appendChild(card);
+        card.appendChild(h); card.appendChild(d);
+        if (CONFIG.rentPlanId && CONFIG.rentClientId) {
+          var pc = document.createElement('div'); pc.id = 'paypalRentBtn'; pc.style.marginTop = '10px';
+          card.appendChild(pc); rc.appendChild(card);
+          initRentButton(pc);
+        } else {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary order-btn';
+          b.textContent = t.rentBtn;
+          b.addEventListener('click', function () { var a = document.createElement('a'); a.href = CONFIG.rentUrl; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); });
+          card.appendChild(b); rc.appendChild(card);
+        }
       }
     }
     renderOrderNote();
@@ -2829,37 +2870,50 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       var div = document.createElement('div'); if (me) div.className = 'me';
       div.textContent = text; log.appendChild(div); log.scrollTop = log.scrollHeight;
     }
-    var replies = ['치직… 여기는 이웃 베이스, 잘 들립니다. 오버.', '치직익~~ 펭귄 쪽도 이상 무. 오버.', '치직… 라면 냄새가 여기까지 납니다. 오버.'];
+    var callsign = '';
+    try { callsign = localStorage.getItem('mypolarbase:callsign') || ''; if (!callsign) { callsign = 'BASE-' + Math.random().toString(36).slice(2, 6).toUpperCase(); localStorage.setItem('mypolarbase:callsign', callsign); } } catch (e) { callsign = 'BASE-????'; }
+    var mqttClient = null, TOPIC = 'mypolarbase/ch8/v1';
+    function setStatus(t) { var el = $('radioStatus'); if (el) el.textContent = t; }
+    function connectRadio() {
+      if (mqttClient) return;
+      var sc = document.createElement('script');
+      sc.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+      sc.onload = function () {
+        try {
+          mqttClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: 'mpb-' + Math.random().toString(36).slice(2, 10), clean: true, connectTimeout: 8000 });
+          mqttClient.on('connect', function () { mqttClient.subscribe(TOPIC); setStatus('CH 8 연결됨 · 내 콜사인 ' + callsign); line('치직… 채널에 들어왔습니다. (' + callsign + ')', false); });
+          mqttClient.on('message', function (topic, payload) {
+            try { var m = JSON.parse(payload.toString()); if (m.from === callsign) return; staticBurst(0.25); line('치직익~~ [' + m.from + '] ' + m.text, false); } catch (e) {}
+          });
+          mqttClient.on('error', function () { setStatus('채널 연결 실패 · 잠시 후 다시 시도해 주세요'); });
+        } catch (e) { setStatus('채널 연결 실패'); }
+      };
+      sc.onerror = function () { setStatus('채널 연결 실패 · 네트워크를 확인해 주세요'); };
+      document.head.appendChild(sc);
+    }
+    var origRefresh = refresh;
+    refresh = function () { origRefresh(); var tenant = false; try { tenant = localStorage.getItem('mypolarbase:tenant') === '1'; } catch (e) {} if (tenant) connectRadio(); };
+    window.__mpbRadioRefresh = refresh; refresh();
     function transmit(msg) {
       staticBurst(0.35);
-      line('치직익~~ ' + msg, true);
-      setTimeout(function () { staticBurst(0.3); line(replies[Math.floor(Math.random() * replies.length)], false); }, 1400 + Math.random() * 1200);
+      line('치직익~~ [' + callsign + '] ' + msg, true);
+      if (mqttClient && mqttClient.connected) mqttClient.publish(TOPIC, JSON.stringify({ from: callsign, text: msg, ts: Date.now() }));
+      else setStatus('아직 채널에 연결되지 않았어요');
     }
     document.querySelectorAll('[data-radio]').forEach(function (b) {
       b.addEventListener('click', function () { transmit(b.getAttribute('data-radio')); });
     });
-    var ptt = $('pttBtn');
-    if (ptt) ptt.addEventListener('click', function () { transmit('여기는 MyPolarBase, 들리십니까? 오버.'); });
+    var ptt = $('pttBtn'), rin = $('radioInput');
+    function sendInput() { var v = rin && rin.value.trim(); transmit(v || '여기는 MyPolarBase, 들리십니까? 오버.'); if (rin) rin.value = ''; }
+    if (ptt) ptt.addEventListener('click', sendInput);
+    if (rin) rin.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendInput(); });
   })();
 
   /* ?bowl=1 | ?bowl=hotbar | ?bowl=cocoa — order-return / preview deep link opens the tasting scene */
   (function initDeepLink() {
     var bowl = null, rent = null;
     try { var qs = new URLSearchParams(location.search); bowl = qs.get('bowl'); rent = qs.get('rent'); } catch (e) {}
-    if (rent === '1') {
-      var firstTenant = false;
-      try { firstTenant = localStorage.getItem('mypolarbase:tenant') !== '1'; localStorage.setItem('mypolarbase:tenant', '1'); } catch (e) {}
-      SCENE.setPet(true, (function () { try { return localStorage.getItem('mypolarbase:petName') || ''; } catch (e) { return ''; } })());
-      if (window.__mpbRadioRefresh) window.__mpbRadioRefresh();
-      if (firstTenant) {
-        SCENE.setParty(true);
-        var bn = document.createElement('div'); bn.className = 'tenant-banner';
-        bn.innerHTML = '<h2>\uD83D\uDC27 1\uD638 \uC138\uC785\uC790 \uC785\uC8FC!</h2><p>Welcome to MyPolarBase, tenant No.1.<br>\uCC3D\uBC16\uC5D0 \uBE68\uAC04 \uBAA9\uB3C4\uB9AC \uD398\uD321\uC774 \uB2F9\uC2E0\uC758 \uC560\uC644 \uD398\uD321\uC785\uB2C8\uB2E4.</p>';
-        var ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '\uC785\uC8FC \uC644\uB8CC';
-        ok.addEventListener('click', function () { bn.remove(); });
-        bn.appendChild(ok); document.body.appendChild(bn);
-      }
-    }
+    if (rent === '1' && window.__mpbBecomeTenant) window.__mpbBecomeTenant();
     if (bowl === null || bowl === '') return;
     var id = (bowl === 'cocoa' || bowl === 'hotcocoa' || bowl === 'hot') ? 'cocoa' : (bowl === 'hotbar' || bowl === 'bar') ? 'hotbar' : 'ramen';
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
