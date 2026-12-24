@@ -279,11 +279,14 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 .radio-log .me{color:#ffd9a8}
 .order-confirm{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,8,14,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .order-confirm[hidden]{display:none}
-.order-confirm-card{width:min(400px,100%);padding:20px;border-radius:20px;background:linear-gradient(180deg,rgba(64,38,22,.97),rgba(40,24,16,.97));border:1.5px solid rgba(255,196,120,.7);box-shadow:0 18px 50px rgba(0,0,0,.5);color:#ffe9d2;text-align:center}
-.order-confirm-card h2{font-size:20px;font-weight:900}
-.order-confirm-card p{font-size:13.5px;color:#f0d9bd;margin-top:8px;line-height:1.6}
+.order-confirm-card{width:min(540px,100%);padding:30px 28px;animation:confirmIn .3s ease both}border-radius:20px;background:linear-gradient(180deg,rgba(64,38,22,.97),rgba(40,24,16,.97));border:1.5px solid rgba(255,196,120,.7);box-shadow:0 18px 50px rgba(0,0,0,.5);color:#ffe9d2;text-align:center}
+.order-confirm-card h2{font-size:27px;font-weight:900;line-height:1.25}
+@keyframes confirmIn{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:none}}
+.order-confirm-strong{font-size:23px;font-weight:900;color:#ffb35c;margin-top:8px;line-height:1.3}
+.order-confirm-refund{font-size:16px;font-weight:800;color:#ffe9d2;margin-top:14px;padding:10px 12px;border-radius:12px;background:rgba(255,120,80,.16);border:1px solid rgba(255,150,110,.5)}
+.order-confirm-card p{font-size:15.5px;color:#f0d9bd;margin-top:10px;line-height:1.65}
 .order-confirm-actions{display:flex;gap:8px;margin-top:16px}
-.order-confirm-actions .btn{flex:1;min-height:48px}
+.order-confirm-actions .btn{flex:1;min-height:56px;font-size:16px}
 .tenant-banner button{margin-top:14px;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:linear-gradient(180deg,#ffb35c,#f28c3c);color:#3a1e08;font-weight:900;cursor:pointer}
 }
 .taste{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:14px 12px calc(18px + env(safe-area-inset-bottom));pointer-events:none}
@@ -596,7 +599,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 <div class="order-confirm" id="orderConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="orderConfirmTitle">
   <div class="order-confirm-card">
     <h2 id="orderConfirmTitle"></h2>
+    <div class="order-confirm-strong" id="orderConfirmStrong"></div>
     <p id="orderConfirmBody"></p>
+    <div class="order-confirm-refund" id="orderConfirmRefund"></div>
     <div class="order-confirm-actions">
       <button type="button" class="btn ghost" id="orderConfirmNo"></button>
       <button type="button" class="btn primary" id="orderConfirmYes"></button>
@@ -684,7 +689,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.',
       digitalTag: '디지털 가상 체험',
       orderPending: 'PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.',
-      orderReady: '주문하면 확인 창이 뜨고, PayPal 결제 팝업이 열립니다.', orderConfirmTitle: '정말 주문할까요? 진짜 돈이에요, 진짜로.', orderConfirmBody: '{item} · {price} — 실제 음식 배송이 아닌 디지털 가상 체험입니다. 확인하면 PayPal 결제 팝업이 열리고, 거기서 승인해야 결제가 완료됩니다. 거 아시겠지만 환불은 힘들어요.', orderConfirmYes: '네, PayPal로 결제하기', orderConfirmNo: '아니요, 취소',
+      orderReady: '주문하면 확인 창이 뜨고, PayPal 결제 팝업이 열립니다.', orderConfirmTitle: '정말 주문할까요?', orderConfirmStrong: '진짜 돈이에요, 진짜로.', orderConfirmRefund: '거 아시겠지만 환불은 힘들어요.', orderConfirmBody: '{item} · {price} — 실제 음식 배송이 아닌 디지털 가상 체험입니다. 확인하면 PayPal 결제 팝업이 열리고, 거기서 승인해야 결제가 완료됩니다.', orderConfirmYes: '네, PayPal로 결제하기', orderConfirmNo: '아니요, 취소',
       orderGeneral: '일부 메뉴는 PayPal 비즈니스 연결 준비 중입니다.',
       bowlFree: '무료 3분 타이머', doneShort: '완료',
       cupOpenTpl: '{name} 메뉴 열기',
@@ -753,7 +758,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; as the experience is provided immediately after payment, change-of-mind refunds are not available; if a technical problem prevents the scene from opening, we will refund you via PayPal.',
       digitalTag: 'digital virtual experience',
       orderPending: 'PayPal Business connection is being prepared · no real payment is taken.',
-      orderReady: 'Ordering shows a confirmation first, then the PayPal checkout popup opens.', orderConfirmTitle: 'Really order this? Real money. Really.', orderConfirmBody: '{item} · {price} — a digital virtual experience, not real food delivery. Confirming opens the PayPal checkout popup; payment completes only when you approve there. Refunds are hard, as you know.', orderConfirmYes: 'Yes, pay with PayPal', orderConfirmNo: 'No, cancel',
+      orderReady: 'Ordering shows a confirmation first, then the PayPal checkout popup opens.', orderConfirmTitle: 'Really order this?', orderConfirmStrong: 'Real money. Really.', orderConfirmRefund: 'Refunds are hard, as you know.', orderConfirmBody: '{item} · {price} — a digital virtual experience, not real food delivery. Confirming opens the PayPal checkout popup; payment completes only when you approve there.', orderConfirmYes: 'Yes, pay with PayPal', orderConfirmNo: 'No, cancel',
       orderGeneral: 'Some items are still waiting for the PayPal Business connection.',
       bowlFree: 'Free 3-min timer', doneShort: 'Done',
       cupOpenTpl: 'Open {name} menu',
@@ -2627,6 +2632,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       var t = T();
       pendingOrderUrl = url;
       $('orderConfirmTitle').textContent = t.orderConfirmTitle;
+      $('orderConfirmStrong').textContent = t.orderConfirmStrong;
+      $('orderConfirmRefund').textContent = t.orderConfirmRefund;
       $('orderConfirmBody').textContent = t.orderConfirmBody
         .replace('{item}', t['item_' + id + '_name'])
         .replace('{price}', fmtPrice(id));
