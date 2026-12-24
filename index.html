@@ -690,7 +690,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     <span class="dock-sep" aria-hidden="true"></span>
     <div class="dock-group">
       <button type="button" class="dock-btn" data-panel-toggle="radioPanel" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg><span data-i18n="dockRadio">무전기 CH 8</span></button>
-      <button type="button" class="dock-btn dock-rent" id="dockRentBtn"><span data-i18n="dockRent">랜트 $8/월</span></button>
+      <button type="button" class="dock-btn dock-rent" id="dockRentBtn" hidden><span data-i18n="dockRent">랜트 $8/월</span></button>
     </div>
   </nav>
 </div>
@@ -781,6 +781,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     /* Server verification (Cloudflare Worker). Empty = legacy payment-link
        flow. Set to the worker URL to enable verified orders/subscriptions. */
     verifyApi: '',
+    /* Subscription (rent) hidden until server verification + account flow
+       are ready. Radio is a basic feature for everyone meanwhile. */
+    rentEnabled: false,
     rentClientId: 'BAAhLPrUVWfG3nXBvvPf2UrCpWR5ONripTrIRoN2tk6-RJzlIvJjHsD7Gn6DfF1xDv9L4q31T9Ll8ZEO6c',
     timerSecs: 180,         // 무료 3분 타이머
     order: ['ramen', 'hotbar', 'cocoa'],
@@ -844,7 +847,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
       popEyebrow: '창틀 소품 · 기지 자판기', closeAria: '닫기', scrollHint: '스크롤',
       menuH: '기지 자판기 · 가상 체험 주문', rentName: '기지 한 달 살기 · Monthly Rent', rentDesc: '월 $8 · 기지 한 달 살기. PayPal에서 언제든 해지할 수 있어요.', rentBenefits: ['창밖에 내 애완 펭귄 한 마리 (빨간 목도리)', '펭귄 파티 상시 — 춤추는 펭귄 떼', '배경 전체 해금 (오로라 축제·핑크 여명)', '올 때마다 따뜻한 남극라면 한 그릇', '실시간 날씨 + CH 8 음성무전기 세입자 묶음'], rentBtn: '한 달 랜트하기 ($8/월)', rentLoadFail: 'PayPal 구독 버튼을 불러오지 못했어요. 네트워크나 광고 차단 설정을 확인해 주세요.', rentRetry: '구독 버튼 다시 불러오기',
-      radioH: '베이스 무전기 · CH 8', radioSub: '지금은 누구나 열려 있는 채널이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.', radioLocked: '🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.', radioAria: '무전 송신', radioCall: '호출', radioPenguin: '펭귄 보고', radioSupply: '보급 보고', radioPh: '무전 메시지… 오버', radioSend: '송신', radioConnecting: '채널 연결 중…', radioConnected: 'CH 8 연결됨 · 내 콜사인 {callsign}', radioEntered: '치직… 채널에 들어왔습니다. ({callsign})', radioFailed: '채널 연결 실패 · 잠시 후 다시 시도해 주세요', radioFailedNet: '채널 연결 실패 · 네트워크를 확인해 주세요', radioOffline: '채널 연결이 끊겼어요 · 다시 연결 중…', radioReconnecting: '채널 다시 연결 중…', radioNotConnected: '아직 채널에 연결되지 않았어요', radioDefaultMsg: '여기는 MyPolarBase, 들리십니까? 오버.', radioVoice: '🎙 음성 송신', radioVoiceRec: '● 녹음 중… 다시 누르면 송신 (최대 6초)', radioVoiceRecv: '🎙 음성 수신', radioVoicePlay: '▶ 듣기', radioVoiceNoMic: '마이크를 사용할 수 없어요. 브라우저 마이크 권한을 확인해 주세요.', radioVoiceSent: '🎙 음성 송신 완료',
+      radioH: '베이스 무전기 · CH 8', radioSub: '기지 기본 기능이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.', radioLocked: '🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.', radioAria: '무전 송신', radioCall: '호출', radioPenguin: '펭귄 보고', radioSupply: '보급 보고', radioPh: '무전 메시지… 오버', radioSend: '송신', radioConnecting: '채널 연결 중…', radioConnected: 'CH 8 연결됨 · 내 콜사인 {callsign}', radioEntered: '치직… 채널에 들어왔습니다. ({callsign})', radioFailed: '채널 연결 실패 · 잠시 후 다시 시도해 주세요', radioFailedNet: '채널 연결 실패 · 네트워크를 확인해 주세요', radioOffline: '채널 연결이 끊겼어요 · 다시 연결 중…', radioReconnecting: '채널 다시 연결 중…', radioNotConnected: '아직 채널에 연결되지 않았어요', radioDefaultMsg: '여기는 MyPolarBase, 들리십니까? 오버.', radioVoice: '🎙 음성 송신', radioVoiceRec: '● 녹음 중… 다시 누르면 송신 (최대 6초)', radioVoiceRecv: '🎙 음성 수신', radioVoicePlay: '▶ 듣기', radioVoiceNoMic: '마이크를 사용할 수 없어요. 브라우저 마이크 권한을 확인해 주세요.', radioVoiceSent: '🎙 음성 송신 완료',
       digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.',
       digitalTag: '디지털 가상 체험',
       orderPending: 'PayPal 비즈니스 연결 준비 중 · 실제 결제되지 않습니다.',
@@ -913,7 +916,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
       popEyebrow: 'Window sill · base vending', closeAria: 'Close', scrollHint: 'Scroll',
       menuH: 'Station vending machine · Virtual experience order', rentName: 'Live at the base · Monthly Rent', rentDesc: '$8/month · live at the base for a month. Cancel anytime in PayPal.', rentBenefits: ['Your own pet penguin outside the window (red scarf)', 'Penguin party anytime — dancing flock', 'All background moods unlocked (aurora festival, pink dawn)', 'A warm bowl of POLAR~AMEN on every visit', 'Live weather + CH 8 voice radio tenant bundle'], rentBtn: 'Rent for a month ($8/mo)', rentLoadFail: 'The PayPal subscribe button could not load. Please check your network or ad-blocker settings.', rentRetry: 'Reload subscribe button',
-      radioH: 'Base radio · CH 8', radioSub: 'Open to everyone for now. Connect with other bases the classic radio way.', radioLocked: '🔒 The radio opens when you become a tenant. $8/month — the Buffy price.', radioAria: 'Radio transmit', radioCall: 'Call', radioPenguin: 'Penguin report', radioSupply: 'Supply report', radioPh: 'Radio message… over', radioSend: 'Send', radioConnecting: 'Connecting to channel…', radioConnected: 'CH 8 connected · my callsign {callsign}', radioEntered: 'Static… you are on the channel. ({callsign})', radioFailed: 'Channel connection failed · please try again shortly', radioFailedNet: 'Channel connection failed · please check your network', radioOffline: 'Channel disconnected · reconnecting…', radioReconnecting: 'Reconnecting to channel…', radioNotConnected: 'Not connected to the channel yet', radioDefaultMsg: 'This is MyPolarBase, do you copy? Over.', radioVoice: '🎙 Voice', radioVoiceRec: '● Recording… tap again to send (max 6s)', radioVoiceRecv: '🎙 Voice received', radioVoicePlay: '▶ Play', radioVoiceNoMic: 'Microphone unavailable. Please check browser mic permission.', radioVoiceSent: '🎙 Voice sent',
+      radioH: 'Base radio · CH 8', radioSub: 'A basic station feature. Connect with other bases the classic radio way.', radioLocked: '🔒 The radio opens when you become a tenant. $8/month — the Buffy price.', radioAria: 'Radio transmit', radioCall: 'Call', radioPenguin: 'Penguin report', radioSupply: 'Supply report', radioPh: 'Radio message… over', radioSend: 'Send', radioConnecting: 'Connecting to channel…', radioConnected: 'CH 8 connected · my callsign {callsign}', radioEntered: 'Static… you are on the channel. ({callsign})', radioFailed: 'Channel connection failed · please try again shortly', radioFailedNet: 'Channel connection failed · please check your network', radioOffline: 'Channel disconnected · reconnecting…', radioReconnecting: 'Reconnecting to channel…', radioNotConnected: 'Not connected to the channel yet', radioDefaultMsg: 'This is MyPolarBase, do you copy? Over.', radioVoice: '🎙 Voice', radioVoiceRec: '● Recording… tap again to send (max 6s)', radioVoiceRecv: '🎙 Voice received', radioVoicePlay: '▶ Play', radioVoiceNoMic: 'Microphone unavailable. Please check browser mic permission.', radioVoiceSent: '🎙 Voice sent',
       digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; as the experience is provided immediately after payment, change-of-mind refunds are not available; if a technical problem prevents the scene from opening, we will refund you via PayPal.',
       digitalTag: 'digital virtual experience',
       orderPending: 'PayPal Business connection is being prepared · no real payment is taken.',
@@ -2908,7 +2911,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     var rc = $('rentCard');
     if (rc) {
       rc.innerHTML = '';
-      if (CONFIG.rentUrl || CONFIG.rentPlanId) {
+      if (CONFIG.rentEnabled && (CONFIG.rentUrl || CONFIG.rentPlanId)) {
         var card = document.createElement('article'); card.className = 'rent-card';
         var h = document.createElement('h3'); h.textContent = t.rentName;
         var d = document.createElement('p'); d.textContent = t.rentDesc;
