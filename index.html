@@ -146,7 +146,9 @@ html[lang="ko"] .lang-btn .lg[data-lg="ko"],html[lang="en"] .lang-btn .lg[data-l
 .dock-cta{background:linear-gradient(180deg,#ffa95e,#f97316);color:#2a1405;border-color:transparent;font-weight:900;font-size:14.5px;
   padding:0 20px;min-height:50px;border-radius:20px;box-shadow:0 8px 24px rgba(249,115,22,.38), inset 0 1px 0 rgba(255,255,255,.35)}
 .dock-cta .ic{opacity:.92;color:#2a1405}
-.dock-rent{border:1px dashed rgba(245,239,230,.34);color:var(--cream-soft)}
+.dock-rent{background:linear-gradient(180deg,#3fe0c5,#14b8a6);color:#04231e;border-color:transparent;font-weight:900;
+  box-shadow:0 8px 24px rgba(20,184,166,.42), inset 0 1px 0 rgba(255,255,255,.4)}
+.dock-rent .ic{color:#04231e;opacity:.92}
 @media (hover:hover){
   .rail button:hover{border-color:var(--line-2);color:var(--cream)}
   .dock-btn:hover{background:rgba(245,239,230,.08)}
@@ -166,7 +168,7 @@ html[lang="ko"] .lang-btn .lg[data-lg="ko"],html[lang="en"] .lang-btn .lg[data-l
 /* the four rail panels slide in from the left, beside the rail */
 .console .panel{left:100px;top:96px;bottom:100px;width:min(404px,calc(100vw - 130px));--enter:translateX(-18px)}
 /* the vending machine opens as a wide tray above the dock; the radio as a smaller one */
-#panel-menu{left:0;right:0;margin:0 auto;top:auto;bottom:104px;width:min(960px,calc(100vw - 48px));max-height:calc(100dvh - 200px);--enter:translateY(16px)}
+#panel-menu{left:0;right:0;margin:0 auto;top:auto;bottom:104px;width:min(960px,calc(100vw - 48px));max-height:calc(100dvh - 128px);--enter:translateY(16px)}
 #radioPanel{left:0;right:0;margin:0 auto;top:auto;bottom:104px;width:min(560px,calc(100vw - 48px));max-height:calc(100dvh - 200px);--enter:translateY(16px)}
 .sheet-head{display:flex;align-items:center;flex:none;padding:12px 12px 0 20px;min-height:44px}
 .sheet-grip{display:none;width:44px;height:4px;border-radius:99px;background:rgba(245,239,230,.28);margin:0 auto}
@@ -353,6 +355,10 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
 .rent-card h3{font-size:15.5px;font-weight:800;color:var(--cream)}
 .rent-card p{font-size:12.5px;color:var(--cream-soft);line-height:1.6;margin-top:5px}
 .rent-card .btn{width:100%;margin-top:10px;min-height:46px}
+#paypalRentBtn{max-width:440px;margin-left:auto;margin-right:auto}
+.rent-benefits{list-style:none;margin:10px 0 2px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 14px;text-align:left}
+.rent-benefits li{font-size:12.5px;color:var(--cream-soft);line-height:1.5;padding-left:18px;position:relative}
+.rent-benefits li::before{content:"🐧";position:absolute;left:0;top:0;font-size:11px}
 #orderNote{margin-top:12px}
 .tenant-banner{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:60;text-align:center;padding:20px 28px;border-radius:24px;
   background:linear-gradient(180deg, rgba(20,38,64,.96), rgba(8,16,29,.97));border:1.5px solid rgba(255,179,107,.6);
@@ -834,7 +840,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       m_night: '극야·오로라', m_dawn: '푸른 여명', m_day: '백야', m_festival: '오로라 축제', m_rose: '핑크 여명',
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
       popEyebrow: '창틀 소품 · 기지 자판기', closeAria: '닫기', scrollHint: '스크롤',
-      menuH: '기지 자판기 · 가상 체험 주문', rentName: '기지 한 달 살기 · Monthly Rent', rentDesc: '월 $8 · 창밖에 내 애완 펭귄 한 마리, 펭귄 파티 상시, 배경 전체 해금, 올 때마다 따뜻한 한 그릇. PayPal에서 언제든 해지할 수 있어요.', rentBtn: '한 달 랜트하기 ($8/월)', rentLoadFail: 'PayPal 구독 버튼을 불러오지 못했어요. 네트워크나 광고 차단 설정을 확인해 주세요.', rentRetry: '구독 버튼 다시 불러오기',
+      menuH: '기지 자판기 · 가상 체험 주문', rentName: '기지 한 달 살기 · Monthly Rent', rentDesc: '월 $8 · 기지 한 달 살기. PayPal에서 언제든 해지할 수 있어요.', rentBenefits: ['창밖에 내 애완 펭귄 한 마리 (빨간 목도리)', '펭귄 파티 상시 — 춤추는 펭귄 떼', '배경 전체 해금 (오로라 축제·핑크 여명)', '올 때마다 따뜻한 남극라면 한 그릇', '실시간 날씨 + CH 8 음성무전기 세입자 묶음'], rentBtn: '한 달 랜트하기 ($8/월)', rentLoadFail: 'PayPal 구독 버튼을 불러오지 못했어요. 네트워크나 광고 차단 설정을 확인해 주세요.', rentRetry: '구독 버튼 다시 불러오기',
       radioH: '베이스 무전기 · CH 8', radioSub: '지금은 누구나 열려 있는 채널이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.', radioLocked: '🔒 세입자가 되면 무전기가 열려요. 월 $8, 버피 값입니다.', radioAria: '무전 송신', radioCall: '호출', radioPenguin: '펭귄 보고', radioSupply: '보급 보고', radioPh: '무전 메시지… 오버', radioSend: '송신', radioConnecting: '채널 연결 중…', radioConnected: 'CH 8 연결됨 · 내 콜사인 {callsign}', radioEntered: '치직… 채널에 들어왔습니다. ({callsign})', radioFailed: '채널 연결 실패 · 잠시 후 다시 시도해 주세요', radioFailedNet: '채널 연결 실패 · 네트워크를 확인해 주세요', radioOffline: '채널 연결이 끊겼어요 · 다시 연결 중…', radioReconnecting: '채널 다시 연결 중…', radioNotConnected: '아직 채널에 연결되지 않았어요', radioDefaultMsg: '여기는 MyPolarBase, 들리십니까? 오버.', radioVoice: '🎙 음성 송신', radioVoiceRec: '● 녹음 중… 다시 누르면 송신 (최대 6초)', radioVoiceRecv: '🎙 음성 수신', radioVoicePlay: '▶ 듣기', radioVoiceNoMic: '마이크를 사용할 수 없어요. 브라우저 마이크 권한을 확인해 주세요.', radioVoiceSent: '🎙 음성 송신 완료',
       digitalNotice: '실제 음식 배송이 아닌 디지털 가상 체험 콘텐츠입니다. 후원금이 아닌 디지털 상품 판매이며, 결제 후 바로 제공되는 디지털 체험이라 단순 변심 환불은 어렵고, 기술 문제로 장면이 열리지 않으면 PayPal을 통해 환불합니다.',
       digitalTag: '디지털 가상 체험',
@@ -903,7 +909,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       m_night: 'Polar night', m_dawn: 'Blue dawn', m_day: 'Midnight sun', m_festival: 'Aurora festival', m_rose: 'Rose dawn',
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
       popEyebrow: 'Window sill · base vending', closeAria: 'Close', scrollHint: 'Scroll',
-      menuH: 'Station vending machine · Virtual experience order', rentName: 'Live at the base · Monthly Rent', rentDesc: '$8/month · your own pet penguin outside the window, penguin party anytime, all background moods unlocked, a warm bowl on every visit. Cancel anytime in PayPal.', rentBtn: 'Rent for a month ($8/mo)', rentLoadFail: 'The PayPal subscribe button could not load. Please check your network or ad-blocker settings.', rentRetry: 'Reload subscribe button',
+      menuH: 'Station vending machine · Virtual experience order', rentName: 'Live at the base · Monthly Rent', rentDesc: '$8/month · live at the base for a month. Cancel anytime in PayPal.', rentBenefits: ['Your own pet penguin outside the window (red scarf)', 'Penguin party anytime — dancing flock', 'All background moods unlocked (aurora festival, pink dawn)', 'A warm bowl of POLAR~AMEN on every visit', 'Live weather + CH 8 voice radio tenant bundle'], rentBtn: 'Rent for a month ($8/mo)', rentLoadFail: 'The PayPal subscribe button could not load. Please check your network or ad-blocker settings.', rentRetry: 'Reload subscribe button',
       radioH: 'Base radio · CH 8', radioSub: 'Open to everyone for now. Connect with other bases the classic radio way.', radioLocked: '🔒 The radio opens when you become a tenant. $8/month — the Buffy price.', radioAria: 'Radio transmit', radioCall: 'Call', radioPenguin: 'Penguin report', radioSupply: 'Supply report', radioPh: 'Radio message… over', radioSend: 'Send', radioConnecting: 'Connecting to channel…', radioConnected: 'CH 8 connected · my callsign {callsign}', radioEntered: 'Static… you are on the channel. ({callsign})', radioFailed: 'Channel connection failed · please try again shortly', radioFailedNet: 'Channel connection failed · please check your network', radioOffline: 'Channel disconnected · reconnecting…', radioReconnecting: 'Reconnecting to channel…', radioNotConnected: 'Not connected to the channel yet', radioDefaultMsg: 'This is MyPolarBase, do you copy? Over.', radioVoice: '🎙 Voice', radioVoiceRec: '● Recording… tap again to send (max 6s)', radioVoiceRecv: '🎙 Voice received', radioVoicePlay: '▶ Play', radioVoiceNoMic: 'Microphone unavailable. Please check browser mic permission.', radioVoiceSent: '🎙 Voice sent',
       digitalNotice: 'This is digital virtual-experience content, not real food delivery. It is a digital product sale, not a donation; as the experience is provided immediately after payment, change-of-mind refunds are not available; if a technical problem prevents the scene from opening, we will refund you via PayPal.',
       digitalTag: 'digital virtual experience',
@@ -1823,8 +1829,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       if (Math.abs(tx - p.x) < 14) tx = clamp(p.x + (Math.random() < 0.5 ? -1 : 1) * vw * 0.2, vw * 0.1, vw * 0.9);
       p.tx = tx; p.dir = tx >= p.x ? 1 : -1; p.state = 'walk'; p.stateT = 0;
     }
+    function penguinActivity() {
+      /* Antarctic (UTC-3) hour shapes the flock, with a per-hour random factor:
+         busy around dawn/dusk feeding runs, quiet deep night, lively midday. */
+      var now = new Date();
+      var hour = (now.getUTCHours() + 21) % 24;
+      var curve = [0.45,0.4,0.38,0.42,0.55,0.8,1.15,1.35,1.25,1.05,1.0,1.05,1.1,1.05,1.0,1.05,1.2,1.4,1.3,1.05,0.85,0.65,0.55,0.48][hour];
+      var seed = Math.sin((now.getUTCDate() * 24 + hour) * 127.1) * 43758.5453;
+      var jitter = 0.65 + (seed - Math.floor(seed)) * 0.8; /* 0.65..1.45, stable within the hour */
+      return curve * jitter;
+    }
+    function penguinCap() { return party ? 14 : Math.max(3, Math.min(13, Math.round(9 * penguinActivity()))); }
     function spawnPenguins() {
-      var cap = party ? 14 : 9;
+      var cap = penguinCap();
       if (penguins.length >= cap) return;
       var vw = visW();
       var n = party ? 4 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 3); /* 3-5 together, party 4-6 */
@@ -1851,8 +1868,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     function updatePenguins(t, dt) {
       nextSpawn -= dt;
       if (nextSpawn <= 0) {
-        if (penguins.length < (party ? 14 : 9)) spawnPenguins();
-        nextSpawn = party ? 2 + Math.random() * 3 : 5 + Math.random() * 7;
+        if (penguins.length < penguinCap()) spawnPenguins();
+        nextSpawn = party ? 2 + Math.random() * 3 : (5 + Math.random() * 7) / Math.max(0.35, penguinActivity());
       }
       var vw = visW();
       for (var i = penguins.length - 1; i >= 0; i--) {
@@ -1862,9 +1879,33 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
           p.x += p.dir * p.speed * dt * (weather === 'blizzard' ? 0.9 : 1);
           if ((p.dir > 0 && p.x >= p.tx) || (p.dir < 0 && p.x <= p.tx)) { p.x = p.tx; enterPause(p, null); }
           if (!p.pet && (p.x > vw + 60 || p.x < -60)) { penguins.splice(i, 1); continue; }
+        } else if (p.state === 'dive') {
+          var dk = Math.min(1, p.stateT / p.dur);
+          p.x = p.diveX0 + p.dir * p.size * 2.6 * dk;
+          p.y = p.diveY0 + (p.swimY - p.diveY0) * dk - Math.sin(dk * Math.PI) * p.size * 0.9;
+          if (dk >= 1) {
+            p.state = 'swim'; p.stateT = 0; p.dur = 6 + Math.random() * 6; p.splashed = false;
+            ripples.push({ x: p.x, y: p.swimY + 4, t0: t, life: 2.4, maxR: p.size * 1.5, alpha: 0.5, double: true });
+          }
+          continue;
+        } else if (p.state === 'swim') {
+          p.x += p.dir * (46 + p.size * 0.5) * dt;
+          var cyc = (t * 0.9 + p.phase) % 1;
+          p.y = p.swimY - Math.sin(cyc * Math.PI) * p.size * 0.55;
+          if (cyc < 0.08 && !p.splashed) {
+            p.splashed = true;
+            ripples.push({ x: p.x, y: p.swimY + 4, t0: t, life: 2.0, maxR: p.size * 1.1, alpha: 0.4, double: false });
+          } else if (cyc > 0.5) p.splashed = false;
+          if (p.x > vw + 70 || p.x < -70 || p.stateT >= p.dur && (p.x > vw * 0.92 || p.x < vw * 0.08)) { penguins.splice(i, 1); }
+          continue;
         } else if (p.state === 'pause') {
           if (p.stateT >= p.dur) {
-            if (Math.random() < 0.6 || p.x < vw * 0.06 || p.x > vw * 0.94) pickWalk(p);
+            if (!p.pet && !party && Math.random() < 0.22) {
+              p.state = 'dive'; p.stateT = 0; p.dur = 0.85;
+              p.diveX0 = p.x; p.diveY0 = p.y;
+              p.swimY = shelfY(p.x) + H * 0.115 + p.depth;
+            }
+            else if (Math.random() < 0.6 || p.x < vw * 0.06 || p.x > vw * 0.94) pickWalk(p);
             else { p.stateT = 0; p.dur = 1.5 + Math.random() * 2.6; p.look = randomLook(); }
           }
         } else if (p.state === 'watch') {
@@ -1917,6 +1958,12 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         o.bodyRot = Math.sin(beat) * 0.15;
         o.headAng = Math.sin(beat * 0.5) * 0.32;
         o.headDy = -Math.abs(Math.sin(beat)) * s * 0.03;
+      } else if (p.state === 'dive') {
+        var kd = Math.min(1, u / Math.max(0.01, p.dur));
+        o.bodyRot = 0.25 + kd * 1.05; o.headAng = 0.3 * kd; o.bob = 0;
+      } else if (p.state === 'swim') {
+        var cyc2 = (t * 0.9 + p.phase) % 1;
+        o.bodyRot = 1.25 + Math.cos(cyc2 * Math.PI * 2) * 0.38; o.headAng = -0.15; o.bob = 0;
       } else if (p.state === 'content') {
         var k4 = Math.min(1, u / 0.4);
         o.headAng = -0.16 * k4 + Math.sin(t * 0.8 + p.phase) * 0.02; o.headDy = -s * 0.03 * k4;
@@ -2828,6 +2875,11 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         var h = document.createElement('h3'); h.textContent = t.rentName;
         var d = document.createElement('p'); d.textContent = t.rentDesc;
         card.appendChild(h); card.appendChild(d);
+        if (t.rentBenefits) {
+          var ul = document.createElement('ul'); ul.className = 'rent-benefits';
+          t.rentBenefits.forEach(function (b) { var li = document.createElement('li'); li.textContent = b; ul.appendChild(li); });
+          card.appendChild(ul);
+        }
         if (CONFIG.rentPlanId && CONFIG.rentClientId) {
           var pc = document.createElement('div'); pc.id = 'paypalRentBtn'; pc.style.marginTop = '10px';
           card.appendChild(pc); rc.appendChild(card);
