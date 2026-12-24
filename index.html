@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyPolarBase · 사이버 남극기지 — Cyber Antarctic Station</title>
-<meta name="description" id="metaDesc" content="MyPolarBase(사이버 남극기지)는 극야 오로라·눈발·남극 바다·고요한 펭귄·난로·기지 라디오·25분 코코아 타이머·한 줄 기지 일지를 담은 AIorSI의 힐링용 가상 웹앱입니다. 모든 수치와 풍경은 실제 기상 자료가 아닌 가상 연출입니다.">
+<meta name="description" id="metaDesc" content="MyPolarBase(사이버 남극기지)는 극야 오로라·눈발·남극 바다·고요한 펭귄·난로·기지 라디오·25분 코코아 타이머·한 줄 기지 일지를 담은 AIorSI의 힐링용 가상 웹앱입니다. 기온·풍속은 세종과학기지 실시간 자료를 따르고, 풍경은 그 날씨를 따라 연출됩니다.">
 <meta name="theme-color" content="#0b1118">
 <meta name="color-scheme" content="dark">
 <meta name="application-name" content="MyPolarBase">
@@ -390,7 +390,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
         <span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-temp"></use></svg><span class="b-k" data-i18n="tempLabel">기온</span><b id="tempVal">-23°C</b></span>
         <span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-gust"></use></svg><span class="b-k" data-i18n="windLabel">풍속</span><b id="windVal">9 m/s</b></span>
         <span class="badge" id="sigBadge"><svg class="ic" aria-hidden="true"><use href="#i-signal"></use></svg><b id="sigVal">교신 양호</b></span>
-        <span class="badge sim"><svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg><span data-i18n="simChip">가상 연출</span></span>
+        <span class="badge sim"><svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg><span id="simChip" data-i18n="simChip">가상 연출</span></span>
         <button id="bowlChip" class="badge bowl-chip" type="button" hidden aria-label="남극라면 3분 타이머"><svg class="ic" aria-hidden="true"><use href="#i-mug"></use></svg><span id="bowlChipTxt"></span></button>
       </div>
     </div>
@@ -428,6 +428,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       <h2 id="h-env" data-i18n="envH">바깥 풍경</h2>
       <p class="lab" id="labWeather" data-i18n="weatherH">바깥 날씨</p>
       <div class="seg" role="group" aria-labelledby="labWeather">
+        <button type="button" data-weather="live" aria-pressed="true">실시간</button>
         <button type="button" data-weather="calm" aria-pressed="false">고요함</button>
         <button type="button" data-weather="snow" aria-pressed="true">눈발</button>
         <button type="button" data-weather="blizzard" aria-pressed="false">블리자드</button>
@@ -612,6 +613,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   var K = {
     lang: 'mypolarbase:lang',
     weather: 'mypolarbase:weather',
+    weatherMode: 'mypolarbase:weatherMode',
     mood: 'mypolarbase:mood',
     cup: 'mypolarbase:cup',
     done: 'mypolarbase:timerDone',
@@ -643,7 +645,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   var I18N = {
     ko: {
       title: 'MyPolarBase · 사이버 남극기지 — Cyber Antarctic Station',
-      desc: 'MyPolarBase(사이버 남극기지)는 극야 오로라·눈발·남극 바다·고요한 펭귄·난로·기지 라디오·25분 코코아 타이머·한 줄 기지 일지를 담은 AIorSI의 힐링용 가상 웹앱입니다. 모든 수치와 풍경은 실제 기상 자료가 아닌 가상 연출입니다.',
+      desc: 'MyPolarBase(사이버 남극기지)는 극야 오로라·눈발·남극 바다·고요한 펭귄·난로·기지 라디오·25분 코코아 타이머·한 줄 기지 일지를 담은 AIorSI의 힐링용 가상 웹앱입니다. 기온·풍속은 세종과학기지 실시간 자료를 따르고, 풍경은 그 날씨를 따라 연출됩니다.',
       brandSub: 'Cyber Antarctic Station · 사이버 남극기지',
       langBtn: 'EN', langAria: '영어로 보기',
       canvasAria: '눈 내리는 남극 밤바다와 빙설, 오로라가 보이는 기지 창밖 풍경. 창틀 소품(남극라면·핫바·핫초코)을 누르면 주문 메뉴가 열리고, 가끔 은빛 물고기가 튀어 오르고 펭귄이 천천히 걸어 다닙니다.',
@@ -653,7 +655,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       tempLabel: '기온', windLabel: '풍속', signalGood: '교신 양호', signalWeak: '교신 약함',
       envH: '바깥 풍경',
       weatherH: '바깥 날씨', weatherAria: '바깥 날씨 선택',
-      w_calm: '고요함', w_snow: '눈발', w_blizzard: '블리자드',
+      w_live: '실시간', w_calm: '고요함', w_snow: '눈발', w_blizzard: '블리자드',
+      liveChip: '세종기지 실시간', liveLine: '기온·풍속은 세종과학기지({time} 현지) 실시간 자료(Open-Meteo)이고, 풍경은 그 날씨를 따라 연출됩니다. 교신 상태는 가상 연출입니다.', liveFailChip: '실시간 연결 실패', liveFailLine: '실시간 날씨를 불러오지 못해 가상 연출 수치를 보여주고 있어요.',
       moodH: '하늘 분위기', moodAria: '하늘 분위기 선택',
       m_night: '극야·오로라', m_dawn: '푸른 여명', m_day: '백야', m_festival: '오로라 축제', m_rose: '핑크 여명',
       cupH: '창가 소품', cup_ramen: '남극라면', cup_hotbar: '핫바', cup_cocoa: '핫초코',
@@ -711,7 +714,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     },
     en: {
       title: 'MyPolarBase · Cyber Antarctic Station',
-      desc: 'MyPolarBase is a cozy simulated Antarctic station window by AIorSI: polar-night aurora, snowfall, a dark polar sea, slow penguins, wind, stove, station radio, a 25-minute cocoa timer and a one-line base log. All values and scenery are simulated, not real weather data.',
+      desc: 'MyPolarBase is a cozy simulated Antarctic station window by AIorSI: polar-night aurora, snowfall, a dark polar sea, slow penguins, wind, stove, station radio, a 25-minute cocoa timer and a one-line base log. Temperature and wind follow live King Sejong Station data; the scenery follows that weather.',
       brandSub: 'Cyber Antarctic Station',
       langBtn: '한국어', langAria: 'Switch to Korean',
       canvasAria: 'View from a station window: snowy Antarctic night sea, ice and aurora, with a steaming cup of POLAR~AMEN ramen on the sill. Tap the sill item (ramen, hot bar or hot cocoa) to open the order menu. Occasionally a silver fish leaps and penguins wander slowly.',
@@ -721,7 +724,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
       tempLabel: 'Temp', windLabel: 'Wind', signalGood: 'Signal good', signalWeak: 'Signal weak',
       envH: 'Outside view',
       weatherH: 'Weather outside', weatherAria: 'Choose weather outside',
-      w_calm: 'Calm', w_snow: 'Snowfall', w_blizzard: 'Blizzard',
+      w_live: 'Live', w_calm: 'Calm', w_snow: 'Snowfall', w_blizzard: 'Blizzard',
+      liveChip: 'Live · King Sejong Stn', liveLine: 'Temperature and wind are live data for King Sejong Station ({time} local, Open-Meteo); the view follows that weather. Signal is simulated.', liveFailChip: 'Live weather unavailable', liveFailLine: 'Live weather could not be loaded, so simulated values are shown.',
       moodH: 'Sky mood', moodAria: 'Choose sky mood',
       m_night: 'Polar night', m_dawn: 'Blue dawn', m_day: 'Midnight sun', m_festival: 'Aurora festival', m_rose: 'Rose dawn',
       cupH: 'Window sill', cup_ramen: 'Ramen', cup_hotbar: 'Hot bar', cup_cocoa: 'Hot cocoa',
@@ -832,6 +836,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     sound: {},
     bowl: { total: CONFIG.timerSecs, remain: CONFIG.timerSecs, running: false, endAt: 0, done: false },
     taste: null, paidItem: null,
+    weatherMode: store.get(K.weatherMode) === 'manual' ? 'manual' : 'live',
+    liveWx: null, liveWxFailed: false,
     orderFlash: 0
   };
   CHANNEL_NAMES.forEach(function (n) {
@@ -2112,7 +2118,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   function renderEnvButtons() {
     var t = T();
     document.querySelectorAll('[data-weather]').forEach(function (b) {
-      b.setAttribute('aria-pressed', b.getAttribute('data-weather') === state.weather ? 'true' : 'false');
+      var wv = b.getAttribute('data-weather'); b.setAttribute('aria-pressed', (wv === 'live' ? state.weatherMode === 'live' : (state.weatherMode === 'manual' && wv === state.weather)) ? 'true' : 'false');
       b.textContent = t['w_' + b.getAttribute('data-weather')];
     });
     document.querySelectorAll('[data-mood]').forEach(function (b) {
@@ -2130,6 +2136,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
   }
   function renderBadges() {
     var t = T();
+    var chip = $('simChip');
+    var line = document.querySelector('.sim-line span');
+    if (state.weatherMode === 'live' && state.liveWx) {
+      var lx = state.liveWx;
+      $('tempVal').textContent = lx.temp.toFixed(1) + '\u00B0C';
+      $('windVal').textContent = lx.wind.toFixed(1) + ' m/s';
+      var weak = lx.wind >= 14;
+      $('sigVal').textContent = weak ? t.signalWeak : t.signalGood;
+      $('sigBadge').classList.toggle('weak', weak);
+      if (chip) chip.textContent = t.liveChip;
+      if (line) line.textContent = t.liveLine.replace('{time}', lx.time);
+      return;
+    }
     var w = WEATHER_CFG[state.weather];
     var temp = w.temp + MOOD_TEMP[state.mood];
     var wind = w.wind + (state.mood === 'day' ? 1 : 0);
@@ -2137,6 +2156,62 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     $('windVal').textContent = wind + ' m/s';
     $('sigVal').textContent = w.signal === 'good' ? t.signalGood : t.signalWeak;
     $('sigBadge').classList.toggle('weak', w.signal !== 'good');
+    if (state.weatherMode === 'live' && state.liveWxFailed) {
+      if (chip) chip.textContent = t.liveFailChip;
+      if (line) line.textContent = t.liveFailLine;
+    } else {
+      if (chip) chip.textContent = t.simChip;
+      if (line) line.textContent = t.simLine;
+    }
+  }
+
+  /* Live Antarctic weather — King Sejong Station (-62.223, -58.787) via
+     Open-Meteo (free, no key, CORS-enabled; CC BY 4.0, credited in the line
+     under the window). Manual weather buttons remain as an override. */
+  var liveWxTimer = 0;
+  function applyLiveWeather(first) {
+    var lx = state.liveWx; if (!lx) return;
+    var snowCodes = [71, 73, 75, 77, 85, 86];
+    var scene = 'calm';
+    if (lx.wind >= 14 || lx.code === 75 || lx.code === 86) scene = 'blizzard';
+    else if (snowCodes.indexOf(lx.code) >= 0 || lx.snowfall > 0) scene = 'snow';
+    state.weather = scene;
+    SCENE.setWeather(scene);
+    if (first) {
+      state.mood = lx.isDay ? 'day' : 'night';
+      SCENE.setMood(state.mood);
+    }
+    renderEnvButtons(); renderBadges();
+  }
+  function fetchLiveWeather(first) {
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=-62.223&longitude=-58.787' +
+      '&current=temperature_2m,wind_speed_10m,weather_code,is_day,snowfall&wind_speed_unit=ms&timezone=auto';
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('wx ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      var c = j && j.current;
+      if (!c || typeof c.temperature_2m !== 'number') throw new Error('wx shape');
+      state.liveWx = {
+        temp: c.temperature_2m,
+        wind: typeof c.wind_speed_10m === 'number' ? c.wind_speed_10m : 0,
+        code: c.weather_code, isDay: c.is_day === 1,
+        snowfall: typeof c.snowfall === 'number' ? c.snowfall : 0,
+        time: String(c.time || '').slice(11, 16)
+      };
+      state.liveWxFailed = false;
+      if (state.weatherMode === 'live') applyLiveWeather(first);
+    }).catch(function () {
+      state.liveWxFailed = true;
+      renderBadges();
+    });
+  }
+  function startLiveWeather() {
+    fetchLiveWeather(true);
+    if (liveWxTimer) clearInterval(liveWxTimer);
+    liveWxTimer = setInterval(function () {
+      if (state.weatherMode === 'live') fetchLiveWeather(false);
+    }, 15 * 60 * 1000);
   }
   function renderMoods() {
     var box = $('moods'), t = T();
@@ -2739,7 +2814,17 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
 
   document.querySelectorAll('[data-weather]').forEach(function (b) {
     b.addEventListener('click', function () {
-      state.weather = b.getAttribute('data-weather');
+      var v = b.getAttribute('data-weather');
+      if (v === 'live') {
+        state.weatherMode = 'live';
+        store.set(K.weatherMode, 'live');
+        renderEnvButtons(); renderBadges();
+        if (state.liveWx) applyLiveWeather(true); else fetchLiveWeather(true);
+        return;
+      }
+      state.weatherMode = 'manual';
+      store.set(K.weatherMode, 'manual');
+      state.weather = v;
       store.set(K.weather, state.weather);
       SCENE.setWeather(state.weather);
       renderEnvButtons(); renderBadges();
@@ -2881,6 +2966,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:3px solid var(--
     },
     config: CONFIG
   };
+  if (state.weatherMode === 'live') startLiveWeather();
   requestAnimationFrame(positionHotspot);
   setTimeout(positionHotspot, 150);
 
