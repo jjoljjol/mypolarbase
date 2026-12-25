@@ -557,6 +557,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       <p class="sub" id="radioSub" data-i18n="radioSub">지금은 누구나 열려 있는 채널이에요. 다른 베이스와 클래식하게 무전으로 연결됩니다.</p>
       <div id="radioBody">
         <div class="radio-log" id="radioLog" aria-live="polite"></div>
+        <button type="button" class="btn ghost" id="lastVoiceBtn" hidden style="width:100%;margin-top:8px;min-height:48px">▶ 마지막 음성 다시 듣기</button>
         <div class="seg" role="group" aria-label="무전 송신" data-i18n-aria="radioAria">
           <button type="button" data-radio-key="radioDefaultMsg" data-i18n="radioCall">호출</button>
           <button type="button" data-radio-text="펭귄 파티 중입니다. 오버.|Penguin party in progress. Over." data-i18n="radioPenguin">펭귄 보고</button>
@@ -3857,6 +3858,12 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         var mime = (m.data.match(/^data:([^;,]+)/) || [])[1] || 'audio/wav';
         au = new Audio(URL.createObjectURL(new Blob([bytes], { type: mime })));
       } catch (e) { au = new Audio(m.data); }
+      var lvb = document.getElementById('lastVoiceBtn');
+      if (lvb) {
+        lvb.hidden = false;
+        lvb.textContent = state.lang === 'en' ? '▶ Replay last voice (' + m.from.slice(0, 24) + ')' : '▶ 마지막 음성 다시 듣기 (' + m.from.slice(0, 24) + ')';
+        lvb.onclick = function () { au.currentTime = 0; au.play().catch(function () {}); };
+      }
       pb.addEventListener('click', function () { au.currentTime = 0; au.play().catch(function () { pb.textContent = state.lang === 'en' ? 'Cannot play here' : '이 기기에서 재생 불가'; }); });
       div.appendChild(pb); log.appendChild(div);
       while (log.children.length > 60) log.removeChild(log.firstChild);
