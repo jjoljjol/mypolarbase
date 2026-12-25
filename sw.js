@@ -2,7 +2,7 @@
  * Caches the page shell only. Journal entries, settings and timer totals live in
  * localStorage and are never touched by the service worker.
  */
-const CACHE = 'mypolarbase-v16';
+const CACHE = 'mypolarbase-v17';
 const SHELL = [
   './',
   './index.html',

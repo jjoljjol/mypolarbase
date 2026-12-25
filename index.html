@@ -2296,55 +2296,70 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       }
     }
     function drawHotbar(cx, baseY, topW, ch, t) {
-      var w = topW * 0.92;
-      var cupH = ch * 0.40, cupTop = baseY - cupH;
+      /* Korean hot bar: a flat, wide fried fish-cake bar on a skewer,
+         ketchup + mustard zigzag, served on a plate (no broth cup). */
       var eat = tasteItem === 'hotbar';
       var bob = eat ? Math.sin(t * 1.4) * ch * 0.018 : 0;
-      var sway = eat ? Math.sin(t * 1.05) * 0.07 : 0;
-      /* paper cup sleeve */
-      var hl = cx - w * 0.40, hr = cx + w * 0.40, bl = cx - w * 0.30, br = cx + w * 0.30;
-      ctx.beginPath(); ctx.moveTo(hl, cupTop); ctx.lineTo(bl, baseY - w * 0.04);
-      ctx.quadraticCurveTo(cx, baseY + w * 0.05, br, baseY - w * 0.04); ctx.lineTo(hr, cupTop); ctx.closePath();
-      var bg = ctx.createLinearGradient(hl, 0, hr, 0);
-      bg.addColorStop(0, '#FFF3E3'); bg.addColorStop(0.55, '#F1DCC4'); bg.addColorStop(1, '#D2AE8B');
-      ctx.fillStyle = bg; ctx.fill();
-      ctx.save(); ctx.clip();
-      var bandY = cupTop + cupH * 0.36, bandH = cupH * 0.36;
-      ctx.fillStyle = '#C6541F'; ctx.fillRect(hl - 2, bandY, hr - hl + 4, bandH);
-      drawCupLabel(cx, bandY, bandH, w * 0.86, ch, cupLabelText(), bandH * 0.62);
-      ctx.restore();
-      /* rim of the sleeve */
-      ctx.fillStyle = '#F9E7D0'; ctx.beginPath(); ctx.ellipse(cx, cupTop + 1, w * 0.40, w * 0.10, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#7A4A24'; ctx.beginPath(); ctx.ellipse(cx, cupTop + 2, w * 0.34, w * 0.078, 0, 0, Math.PI * 2); ctx.fill();
-      /* skewer */
-      var skBaseX = cx - w * 0.02, skBaseY = cupTop + w * 0.05;
-      var skTipX = cx + w * 0.12 + sway * w, skTipY = cupTop - ch * 0.66 + bob;
-      ctx.strokeStyle = '#D7A66F'; ctx.lineWidth = Math.max(2, w * 0.055); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(skBaseX, skBaseY); ctx.lineTo(skTipX, skTipY); ctx.stroke();
-      /* grilled hot bar threaded on the skewer */
-      var bcx = (skBaseX + skTipX) / 2 + w * 0.01, bcy = (skBaseY + skTipY) / 2 - ch * 0.06;
-      var ang = Math.atan2(skTipX - skBaseX, -(skTipY - skBaseY));
+      var sway = eat ? Math.sin(t * 1.05) * 0.05 : 0;
+      /* plate */
+      ctx.fillStyle = '#F4EFE6';
+      ctx.beginPath(); ctx.ellipse(cx, baseY - ch * 0.03, topW * 0.72, topW * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,110,80,.75)'; ctx.lineWidth = Math.max(1.2, topW * 0.03);
+      ctx.beginPath(); ctx.ellipse(cx, baseY - ch * 0.03, topW * 0.64, topW * 0.165, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(120,90,60,.18)';
+      ctx.beginPath(); ctx.ellipse(cx, baseY - ch * 0.03, topW * 0.46, topW * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+      /* bar geometry: diagonal, top end eaten away over the serving */
+      var eaten = eat ? serveP : 0;
+      var bw = topW * 0.62, bh = ch * 0.95 * (1 - eaten * 0.55);
+      var bcx = cx + sway * topW, bcy = baseY - ch * 0.10 - bh / 2 + bob;
+      var ang = 0.38 + sway;
+      /* skewer sticking out of the top end */
       ctx.save(); ctx.translate(bcx, bcy); ctx.rotate(ang);
-      var bw = w * 0.52, bh = ch * 0.52 * (eat ? Math.max(0.38, 1 - serveP * 0.62) : 1);
+      ctx.strokeStyle = '#D7A66F'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, topW * 0.05);
+      ctx.beginPath(); ctx.moveTo(0, -bh / 2 + ch * 0.05); ctx.lineTo(topW * 0.10, -bh / 2 - ch * 0.34); ctx.stroke();
+      /* fried fish-cake body */
       var hg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
-      hg.addColorStop(0, '#F7E3C2'); hg.addColorStop(0.5, '#EFD3AC'); hg.addColorStop(1, '#D9B47E');
+      hg.addColorStop(0, '#E8A54E'); hg.addColorStop(0.5, '#D98A33'); hg.addColorStop(1, '#A85E1C');
       ctx.fillStyle = hg;
-      drawRoundRect(-bw / 2, -bh / 2, bw, bh, bw * 0.34); ctx.fill();
-      /* fish-cake speckles: carrot and green-onion bits */
-      var speck = [[-0.22,-0.34,'#E8873A'],[0.14,-0.26,'#7FA653'],[-0.05,-0.14,'#E8873A'],[0.24,-0.02,'#E8873A'],[-0.26,0.06,'#7FA653'],[0.05,0.16,'#C96F4A'],[-0.14,0.28,'#E8873A'],[0.2,0.34,'#7FA653'],[-0.02,0.4,'#E8873A']];
+      drawRoundRect(-bw / 2, -bh / 2, bw, bh, bw * 0.30); ctx.fill();
+      ctx.save();
+      drawRoundRect(-bw / 2, -bh / 2, bw, bh, bw * 0.30); ctx.clip();
+      /* crispy fried texture + vegetable bits */
+      var speck = [[-0.3,-0.4],[0.18,-0.34],[-0.08,-0.26],[0.3,-0.16],[-0.32,-0.08],[0.02,0],[-0.2,0.1],[0.26,0.18],[-0.05,0.26],[0.15,0.36],[-0.28,0.42],[0.32,0.44]];
       for (var g = 0; g < speck.length; g++) {
-        ctx.fillStyle = speck[g][2];
-        ctx.beginPath(); ctx.ellipse(speck[g][0] * bw, speck[g][1] * bh, bw * 0.055, bw * 0.04, g * 0.7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = g % 3 === 0 ? 'rgba(110,150,70,.8)' : 'rgba(140,75,25,.55)';
+        ctx.beginPath(); ctx.ellipse(speck[g][0] * bw, speck[g][1] * bh, bw * 0.07, bw * 0.045, g * 0.8, 0, Math.PI * 2); ctx.fill();
       }
-      /* soft fried edge */
-      ctx.strokeStyle = 'rgba(190,130,70,.45)'; ctx.lineWidth = Math.max(1.2, bw * 0.045);
-      drawRoundRect(-bw / 2, -bh / 2, bw, bh, bw * 0.34); ctx.stroke();
-      /* glossy highlight */
-      ctx.strokeStyle = 'rgba(255,236,200,.65)'; ctx.lineWidth = Math.max(1.2, bw * 0.06);
-      ctx.beginPath(); ctx.moveTo(-bw * 0.26, -bh * 0.38); ctx.lineTo(-bw * 0.30, bh * 0.30); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,220,170,.28)';
+      ctx.fillRect(-bw * 0.42, -bh / 2, bw * 0.16, bh);
+      /* ketchup + mustard zigzag */
+      function zigzag(color, phase, lw) {
+        ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        var n = 7;
+        for (var i = 0; i <= n; i++) {
+          var u = i / n;
+          var zx = Math.sin(u * Math.PI * 3.2 + phase) * bw * 0.26;
+          var zy = -bh * 0.42 + u * bh * 0.84;
+          if (i === 0) ctx.moveTo(zx, zy); else ctx.lineTo(zx, zy);
+        }
+        ctx.stroke();
+      }
+      zigzag('#F2C230', 1.4, Math.max(2, bw * 0.11));
+      zigzag('#C62F22', 0, Math.max(2, bw * 0.11));
       ctx.restore();
-      /* warm steam from the hot bar */
-      drawSteam(t, cx + w * 0.04, cupTop - ch * 0.30 + bob, w * 0.62, ch * 0.5);
+      /* bite scallops at the eaten top end */
+      if (eaten > 0.04) {
+        ctx.fillStyle = 'rgba(247,227,194,.95)';
+        var bites = Math.min(3, 1 + Math.floor(eaten * 4));
+        for (var bI = 0; bI < bites; bI++) {
+          ctx.beginPath();
+          ctx.arc(-bw * 0.28 + bI * bw * 0.28, -bh / 2 + bw * 0.02, bw * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      drawSteam(t, bcx, bcy - bh * 0.4, topW * 0.6, ch * 0.5);
     }
     function drawSillAndCup(t) {
       var sillH = clamp(H * 0.075, 24, 58);
