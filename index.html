@@ -526,6 +526,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         <span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-temp"></use></svg><span class="b-k" data-i18n="tempLabel">기온</span><b id="tempVal">-23°C</b></span>
         <span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-gust"></use></svg><span class="b-k" data-i18n="windLabel">풍속</span><b id="windVal">9 m/s</b></span>
         <span class="badge" id="sigBadge"><svg class="ic" aria-hidden="true"><use href="#i-signal"></use></svg><b id="sigVal">교신 양호</b></span>
+        <span class="badge" id="visitorBadge" hidden>🐧 <span id="visitorTxt"></span></span>
         <span class="badge sim"><svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg><span id="simChip" data-i18n="simChip">가상 연출</span></span>
         <button id="bowlChip" class="badge bowl-chip" type="button" hidden aria-label="남극라면 3분 타이머"><svg class="ic" aria-hidden="true"><use href="#i-mug"></use></svg><span id="bowlChipTxt"></span></button>
       </div>
@@ -4082,6 +4083,21 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     ['visits', 'visits-' + day].forEach(function (k) {
       fetch('https://abacus.jasoncameron.dev/hit/mypolarbase/' + k, { mode: 'cors' }).catch(function () {});
     });
+    setTimeout(function () {
+      fetch('https://abacus.jasoncameron.dev/info/mypolarbase/visits', { mode: 'cors' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !isFinite(d.value)) return;
+          var badge = document.getElementById('visitorBadge'), txt = document.getElementById('visitorTxt');
+          if (!badge || !txt) return;
+          function render() {
+            var en = (document.documentElement.lang || '').indexOf('en') === 0;
+            txt.textContent = en ? d.value + ' visitors so far' : '지금까지 ' + d.value + '명 다녀감';
+          }
+          render(); setInterval(render, 5000);
+          badge.hidden = false;
+        }).catch(function () {});
+    }, 1200);
   })();
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
