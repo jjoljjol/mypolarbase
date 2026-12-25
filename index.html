@@ -1464,12 +1464,34 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
 
     /* ---------- sea ---------- */
 
+
+    function drawLinkLabel(t, x, y, text, hue) {
+      var bobY = Math.sin(t * 2.1 + x * 0.01) * 3;
+      var pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + x * 0.01);
+      ctx.save();
+      ctx.font = '800 12.5px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+      var tw = ctx.measureText(text).width + 22;
+      var lx = x - tw / 2, ly = y + bobY;
+      ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+      ctx.fillStyle = 'rgba(10,24,42,' + (0.82 + pulse * 0.12) + ')';
+      ctx.beginPath(); ctx.roundRect(lx, ly, tw, 26, 13); ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = hue; ctx.lineWidth = 1.4 + pulse * 0.8;
+      ctx.beginPath(); ctx.roundRect(lx, ly, tw, 26, 13); ctx.stroke();
+      ctx.fillStyle = '#FFF3E2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, ly + 13.5);
+      /* little pointer down to the object */
+      ctx.fillStyle = hue;
+      ctx.beginPath(); ctx.moveTo(x - 5, ly + 26); ctx.lineTo(x + 5, ly + 26); ctx.lineTo(x, ly + 33); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return { left: lx, top: ly, width: tw, height: 33 };
+    }
     /* ---------- krill trawler on the sea: click opens Sea Shepherd appeal ---------- */
     var vesselBox = { left: -999, top: -999, width: 0, height: 0 };
     function drawVessel(t, cfg) {
       var vw2 = visW();
       var span = vw2 + 340;
-      var x = ((t * 7) % span) - 170;
+      var x = (((t * 13 + span * 0.42) % span)) - 170;
       var y = hy + H * 0.055 + Math.sin(t * 0.7) * 1.5;
       var L = clamp(W * 0.13, 110, 190), hullH = L * 0.16;
       vesselBox = { left: x - L / 2, top: y - hullH * 2.6, width: L, height: hullH * 3.4 };
@@ -1536,6 +1558,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.fillStyle = 'rgba(255,255,255,.75)';
       ctx.beginPath(); ctx.ellipse(-L * 0.16, -hgt * 0.52, L * 0.13, hgt * 0.16, -0.4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+      var fl = drawLinkLabel(t, x, y - hgt * 1.15 - 42, '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)');
+      floeBox = { left: Math.min(floeBox.left, fl.left), top: fl.top, width: Math.max(floeBox.width, fl.width), height: (y + hgt) - fl.top };
     }
     function drawSea(t, cfg) {
       var shelfMid = H * 0.665;
@@ -2523,6 +2547,11 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       drawShelf(t, cfg);
       drawFishObject();
       for (var i = 0; i < penguins.length; i++) drawPenguin(penguins[i], t, cfg);
+      if (penguins.length) {
+        var bp = penguins[0];
+        for (var pi = 1; pi < penguins.length; pi++) if (penguins[pi].size > bp.size) bp = penguins[pi];
+        drawLinkLabel(t, bp.x, bp.y - bp.size * 1.15 - 40, '🐧 펭귄을 지켜요', 'rgba(170,240,200,.95)');
+      }
       drawDroplets();
       drawWeather(t);
       if (mood === 'day') { ctx.fillStyle = 'rgba(255,236,210,.05)'; ctx.fillRect(0, 0, W, H); }
