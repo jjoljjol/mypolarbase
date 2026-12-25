@@ -1705,12 +1705,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       var fg = ctx.createLinearGradient(0, shelfY(W * 0.5), 0, shelfY(W * 0.5) + faceH);
       fg.addColorStop(0, cfg.cliff[0]); fg.addColorStop(1, cfg.cliff[1]);
       ctx.fillStyle = fg; ctx.fill();
-      /* snow top */
+      /* snow top — walk the rim once from the bottom-left corner so the polygon
+         closes along the left edge and the bottom. The old inner moveTo() replaced
+         moveTo(0, H), so the path closed along a straight diagonal chord from the
+         right edge back to the top-left of the shelf and left the lower-left snow
+         slope unpainted, showing dark sea as a navy wedge. */
       var topG = ctx.createLinearGradient(0, H * 0.66, 0, H);
       topG.addColorStop(0, cfg.snow[0]); topG.addColorStop(0.5, cfg.snow[1]); topG.addColorStop(1, cfg.snow[2]);
-      ctx.beginPath(); ctx.moveTo(0, H);
-      for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1] + faceH); else ctx.lineTo(pts[i][0], pts[i][1] + faceH); }
-      ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = topG; ctx.fill();
+      function snowPath() {
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (var si = 0; si <= N; si++) ctx.lineTo(pts[si][0], pts[si][1] + faceH);
+        ctx.lineTo(W, H); ctx.closePath();
+      }
+      snowPath(); ctx.fillStyle = topG; ctx.fill();
       /* foam waterline: dark wet band + white foam flecks where sea meets ice */
       ctx.beginPath();
       for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1] - 2); else ctx.lineTo(pts[i][0], pts[i][1] - 2); }
@@ -1727,20 +1734,54 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       /* bright rim line */
       ctx.beginPath();
       for (i = 0; i <= N; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1] + faceH); else ctx.lineTo(pts[i][0], pts[i][1] + faceH); }
-      ctx.strokeStyle = cfg.rim; ctx.lineWidth = 1.3; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = cfg.rim; ctx.lineWidth = 1.7; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1;
+      /* snow surface shading + texture, clipped to the snow top so nothing bleeds into the sea */
+      ctx.save(); snowPath(); ctx.clip();
+      var crest = shelfY(W * 0.5) + faceH;
+      var vol = ctx.createLinearGradient(0, crest, 0, H);
+      vol.addColorStop(0, 'rgba(255,255,255,.20)'); vol.addColorStop(0.2, 'rgba(255,255,255,.04)');
+      vol.addColorStop(0.6, 'rgba(20,48,80,0)'); vol.addColorStop(1, 'rgba(20,48,80,.10)');
+      ctx.fillStyle = vol; ctx.fillRect(0, crest - 2, W, H - crest + 2);
+      /* sastrugi: soft wind-carved ridges that echo the shelf contour, lit on top and shaded below */
+      for (var sr = 0; sr < 6; sr++) {
+        var off = H * (0.034 + sr * 0.027) + (sr % 2 ? H * 0.008 : 0);
+        var wob = H * (0.004 + (sr % 3) * 0.003);
+        var k1 = 4.4 + sr * 0.8, ph1 = 0.7 + sr * 1.9;
+        ctx.beginPath();
+        for (i = 0; i <= N; i++) {
+          var rx = pts[i][0];
+          var ry = shelfY(rx) + faceH + off + Math.sin(rx / W * k1 + ph1) * wob + Math.sin(rx / W * k1 * 2.3 + ph1 * 0.6) * wob * 0.35;
+          if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+        }
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.15 + 0.05 * ((sr + 1) % 2)).toFixed(3) + ')'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.strokeStyle = 'rgba(14,38,66,.11)'; ctx.lineWidth = 2.2;
+        ctx.save(); ctx.translate(0, 2.4); ctx.stroke(); ctx.restore();
+      }
       /* soft wind drifts */
-      ctx.fillStyle = 'rgba(10,22,38,.05)';
+      ctx.fillStyle = 'rgba(10,22,38,.06)';
       ctx.beginPath(); ctx.ellipse(W * 0.20, H * 0.90, W * 0.22, H * 0.028, -0.06, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(W * 0.70, H * 0.84, W * 0.20, H * 0.022, 0.05, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.07)';
+      ctx.fillStyle = 'rgba(255,255,255,.10)';
       ctx.beginPath(); ctx.ellipse(W * 0.50, H * 0.79, W * 0.30, H * 0.016, 0, 0, Math.PI * 2); ctx.fill();
-      for (var sp3 = 0; sp3 < 40; sp3++) {
+      /* fine snow grain: static speckle gives the slope a powdery, granular read */
+      for (var gr = 0; gr < 90; gr++) {
+        var gx = ((gr * 0.7549 + 0.11) % 1) * W;
+        var gy = shelfY(gx) + faceH + H * (0.014 + ((gr * 0.4637 + 0.07) % 1) * 0.28);
+        var ga = 0.05 + 0.10 * ((gr * 0.291) % 1);
+        ctx.fillStyle = (gr % 3 === 0) ? 'rgba(12,34,60,' + (ga * 0.9).toFixed(3) + ')' : 'rgba(255,255,255,' + ga.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(gx, gy, 0.6 + ((gr * 0.17) % 1) * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      /* twinkling glints */
+      for (var sp3 = 0; sp3 < 56; sp3++) {
         var sx3 = ((sp3 * 0.618 + 0.05) % 1) * W;
-        var sy3 = shelfY(sx3) + H * 0.05 + ((sp3 * 0.377) % 1) * H * 0.24;
+        var sy3 = shelfY(sx3) + faceH + H * 0.03 + ((sp3 * 0.377) % 1) * H * 0.26;
         var sa = 0.10 + 0.35 * Math.pow(Math.abs(Math.sin(t * 1.3 + sp3 * 2.4)), 3);
         ctx.fillStyle = 'rgba(255,255,255,' + sa.toFixed(3) + ')';
-        ctx.fillRect(sx3, sy3, 1.6, 1.6);
+        var ss = 1.4 + ((sp3 * 0.29) % 1) * 1.0;
+        ctx.fillRect(sx3, sy3, ss, ss);
       }
+      ctx.restore();
     }
 
     /* ---------- distant outpost on the far ridge, with a slow red beacon ----------
