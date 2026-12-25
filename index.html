@@ -1465,10 +1465,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     /* ---------- sea ---------- */
 
 
-    function drawLinkLabel(t, x, y, text, hue) {
+    function labelAlpha(t, offset) {
+      var cyc = ((t + offset) % 21 + 21) % 21;
+      if (cyc > 6.5) return 0;
+      if (cyc < 0.8) return cyc / 0.8;
+      if (cyc > 5.7) return (6.5 - cyc) / 0.8;
+      return 1;
+    }
+    function drawLinkLabel(t, x, y, text, hue, alpha) {
+      if (alpha != null && alpha <= 0.01) return { left: x, top: y, width: 0, height: 0 };
       var bobY = Math.sin(t * 2.1 + x * 0.01) * 3;
       var pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + x * 0.01);
       ctx.save();
+      if (alpha != null) ctx.globalAlpha = alpha;
       ctx.font = '800 12.5px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
       var tw = ctx.measureText(text).width + 22;
       var lx = x - tw / 2, ly = y + bobY;
@@ -1529,7 +1538,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         ctx.beginPath(); ctx.arc(-L * 0.09 - su * L * 0.22, -hullH * 2.0 - su * hullH * 1.1, hullH * (0.22 + su * 0.4), 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
-      var vl = drawLinkLabel(t, x, y - hullH * 2.6 - 46, cupLang === 'en' ? '🚢 Krill trawler · Save Antarctica' : '🚢 크릴 어선 · 남극을 지켜요', 'rgba(255,150,90,.95)');
+      var vl = drawLinkLabel(t, x, y - hullH * 2.6 - 46, cupLang === 'en' ? '🚢 Krill trawler · Save Antarctica' : '🚢 크릴 어선 · 남극을 지켜요', 'rgba(255,150,90,.95)', labelAlpha(t, 0));
       vesselBox = { left: Math.min(vesselBox.left, vl.left), top: vl.top, width: Math.max(vesselBox.width, vl.width), height: (y + hullH) - vl.top };
     }
 
@@ -1560,7 +1569,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.fillStyle = 'rgba(255,255,255,.75)';
       ctx.beginPath(); ctx.ellipse(-L * 0.16, -hgt * 0.52, L * 0.13, hgt * 0.16, -0.4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      var fl = drawLinkLabel(t, x, y - hgt * 1.15 - 42, cupLang === 'en' ? '🧊 Antarctica Future Fund' : '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)');
+      var fl = drawLinkLabel(t, x, y - hgt * 1.15 - 42, cupLang === 'en' ? '🧊 Antarctica Future Fund' : '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)', labelAlpha(t, 7));
       floeBox = { left: Math.min(floeBox.left, fl.left), top: fl.top, width: Math.max(floeBox.width, fl.width), height: (y + hgt) - fl.top };
     }
     function drawSea(t, cfg) {
@@ -2552,7 +2561,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       if (penguins.length) {
         var bp = penguins[0];
         for (var pi = 1; pi < penguins.length; pi++) if (penguins[pi].size > bp.size) bp = penguins[pi];
-        drawLinkLabel(t, bp.x, bp.y - bp.size * 1.15 - 40, cupLang === 'en' ? '🐧 Save the penguins' : '🐧 펭귄을 지켜요', 'rgba(170,240,200,.95)');
+        drawLinkLabel(t, bp.x, bp.y - bp.size * 1.15 - 40, cupLang === 'en' ? '🐧 Save the penguins' : '🐧 펭귄을 지켜요', 'rgba(170,240,200,.95)', labelAlpha(t, 14));
       }
       drawDroplets();
       drawWeather(t);
