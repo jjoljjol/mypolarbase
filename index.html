@@ -1529,6 +1529,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         ctx.beginPath(); ctx.arc(-L * 0.09 - su * L * 0.22, -hullH * 2.0 - su * hullH * 1.1, hullH * (0.22 + su * 0.4), 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
+      var vl = drawLinkLabel(t, x, y - hullH * 2.6 - 46, cupLang === 'en' ? '🚢 Krill trawler · Save Antarctica' : '🚢 크릴 어선 · 남극을 지켜요', 'rgba(255,150,90,.95)');
+      vesselBox = { left: Math.min(vesselBox.left, vl.left), top: vl.top, width: Math.max(vesselBox.width, vl.width), height: (y + hullH) - vl.top };
     }
 
     /* ---------- drifting ice floe: click opens UOW Antarctica Future Fund ---------- */
@@ -1558,7 +1560,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.fillStyle = 'rgba(255,255,255,.75)';
       ctx.beginPath(); ctx.ellipse(-L * 0.16, -hgt * 0.52, L * 0.13, hgt * 0.16, -0.4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      var fl = drawLinkLabel(t, x, y - hgt * 1.15 - 42, '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)');
+      var fl = drawLinkLabel(t, x, y - hgt * 1.15 - 42, cupLang === 'en' ? '🧊 Antarctica Future Fund' : '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)');
       floeBox = { left: Math.min(floeBox.left, fl.left), top: fl.top, width: Math.max(floeBox.width, fl.width), height: (y + hgt) - fl.top };
     }
     function drawSea(t, cfg) {
@@ -2550,7 +2552,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       if (penguins.length) {
         var bp = penguins[0];
         for (var pi = 1; pi < penguins.length; pi++) if (penguins[pi].size > bp.size) bp = penguins[pi];
-        drawLinkLabel(t, bp.x, bp.y - bp.size * 1.15 - 40, '🐧 펭귄을 지켜요', 'rgba(170,240,200,.95)');
+        drawLinkLabel(t, bp.x, bp.y - bp.size * 1.15 - 40, cupLang === 'en' ? '🐧 Save the penguins' : '🐧 펭귄을 지켜요', 'rgba(170,240,200,.95)');
       }
       drawDroplets();
       drawWeather(t);
