@@ -3674,7 +3674,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     var voiceRec = null, voiceChunks = [], voiceTimer = 0, voiceStream = null;
     /* Record as WAV (16 kHz mono PCM): webm/opus from Chrome/Android cannot
        play on iPhone Safari, WAV plays everywhere. 6 s ≈ 192 KB. */
-    var wavCtx = null, wavNode = null, wavSrc = null, wavBufs = [], wavRate = 16000;
+    var wavCtx = null, wavNode = null, wavSrc = null, wavBufs = [], wavRate = 8000;
     function encodeWav(bufs, inRate) {
       var len = 0; bufs.forEach(function (b) { len += b.length; });
       var ratio = inRate / wavRate, outLen = Math.floor(len / ratio);
