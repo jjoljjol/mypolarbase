@@ -486,6 +486,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+@keyframes mpbBlink{0%,100%{box-shadow:0 0 0 0 rgba(120,255,190,.0)}50%{box-shadow:0 0 14px 3px rgba(120,255,190,.75)}}
+.dock-btn.presence-blink{animation:mpbBlink 1.6s ease-in-out infinite;border-color:rgba(120,255,190,.8)!important}
 </style>
 </head>
 <body class="dock-ui">
@@ -3756,6 +3758,26 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     var callsign = '';
     try { callsign = localStorage.getItem('mypolarbase:callsign') || ''; if (!callsign) { callsign = 'BASE-' + Math.random().toString(36).slice(2, 6).toUpperCase(); localStorage.setItem('mypolarbase:callsign', callsign); } } catch (e) { callsign = 'BASE-????'; }
     var mqttClient = null, TOPIC = 'mypolarbase/ch8/v1';
+    var presenceSeen = {};
+    function presenceCount() {
+      var now = Date.now(), n = 1;
+      for (var k in presenceSeen) { if (now - presenceSeen[k] < 35000) n++; else delete presenceSeen[k]; }
+      return n;
+    }
+    function renderPresence() {
+      var n = presenceCount();
+      window.__mpbPresence = n;
+      var btns = document.querySelectorAll('[data-panel-toggle="radioPanel"]');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('presence-blink', n >= 2);
+      var txt = document.getElementById('visitorTxt'), badge = document.getElementById('visitorBadge');
+      if (txt && badge) {
+        var en = (document.documentElement.lang || '').indexOf('en') === 0;
+        var total = window.__mpbVisitorsTotal;
+        txt.textContent = (en ? n + ' here now' : '지금 ' + n + '명 접속 중') + (total ? (en ? ' · ' + total + ' total' : ' · 누적 ' + total + '명') : '');
+        badge.hidden = false;
+      }
+    }
+    setInterval(renderPresence, 5000);
     var lastStatusKey = 'radioConnecting';
     function setStatus(key) { lastStatusKey = key; var el = $('radioStatus'); if (el) el.textContent = T()[key].replace('{callsign}', callsign); }
     window.__mpbRadioLang = function () { setStatus(lastStatusKey); };
@@ -3768,11 +3790,14 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         try {
           mqttClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: 'mpb-' + Math.random().toString(36).slice(2, 10), clean: true, connectTimeout: 8000 });
           var greeted = false;
-          mqttClient.on('connect', function () { mqttClient.subscribe(TOPIC); setStatus('radioConnected'); if (!greeted) { greeted = true; line(T().radioEntered.replace('{callsign}', callsign), false); } });
+          mqttClient.on('connect', function () { mqttClient.subscribe(TOPIC); mqttClient.subscribe(TOPIC + '/presence');
+            var beat = function () { if (mqttClient && mqttClient.connected) mqttClient.publish(TOPIC + '/presence', JSON.stringify({ from: callsign, type: 'presence', ts: Date.now() })); };
+            beat(); setInterval(beat, 12000); renderPresence(); setStatus('radioConnected'); if (!greeted) { greeted = true; line(T().radioEntered.replace('{callsign}', callsign), false); } });
           mqttClient.on('message', function (topic, payload) {
             try {
               var m = JSON.parse(payload.toString());
               if (!m || typeof m.from !== 'string') return;
+              if (m.type === 'presence') { if (m.from !== callsign) { presenceSeen[m.from.slice(0, 24)] = Date.now(); renderPresence(); } return; }
               if (m.from === callsign) return;
               if (m.type === 'voice') { receiveVoice(m); return; }
               if (typeof m.text !== 'string') return;
@@ -4090,12 +4115,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
           if (!d || !isFinite(d.value)) return;
           var badge = document.getElementById('visitorBadge'), txt = document.getElementById('visitorTxt');
           if (!badge || !txt) return;
-          function render() {
-            var en = (document.documentElement.lang || '').indexOf('en') === 0;
-            txt.textContent = en ? d.value + ' visitors so far' : '지금까지 ' + d.value + '명 다녀감';
-          }
-          render(); setInterval(render, 5000);
-          badge.hidden = false;
+          window.__mpbVisitorsTotal = d.value;
+          if (window.__mpbPresence == null) { txt.textContent = d.value + ' visitors so far'; badge.hidden = false; }
         }).catch(function () {});
     }, 1200);
   })();
