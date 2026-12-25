@@ -1283,7 +1283,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     var iceFloes = [];
     var fish = null, fishTimer = 6.0, nextSpawn = 1.6;
     var cupType = state.cup, cupLang = state.lang, steam = [], steamSprite = null;
-    var tasteItem = null, boil = false, party = false, petOn = false, petName = '';
+    var tasteItem = null, boil = false, party = false, petOn = false, petName = '', eatBites = 0, eatPhase = 0;
     var cupGeom = { left: 0, top: 0, width: 1, height: 1 };
 
     var CFG = {
@@ -2238,7 +2238,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.restore();
       /* rim + broth */
       ctx.fillStyle = '#F8E2C8'; ctx.beginPath(); ctx.ellipse(cx, rimY + 1, topW / 2, topW * 0.13, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#A9521F'; ctx.beginPath(); ctx.ellipse(cx, rimY + 2, topW / 2 * 0.86, topW * 0.13 * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+      var blvl = eat ? eatBites * ch * 0.014 : 0; ctx.fillStyle = '#A9521F'; ctx.beginPath(); ctx.ellipse(cx, rimY + 2 + blvl, topW / 2 * 0.86 * (1 - eatBites*0.01), topW * 0.13 * 0.78, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,196,120,.35)'; ctx.beginPath(); ctx.ellipse(cx - topW * 0.12, rimY, topW * 0.22, topW * 0.04, -0.15, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(255,224,170,.75)'; ctx.lineWidth = Math.max(1, topW * 0.035); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(cx - topW * 0.22, rimY + 3); ctx.quadraticCurveTo(cx - topW * 0.05, rimY - 1, cx + topW * 0.10, rimY + 4); ctx.quadraticCurveTo(cx + topW * 0.20, rimY + 6, cx + topW * 0.26, rimY + 2); ctx.stroke();
@@ -2268,7 +2268,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.beginPath(); ctx.moveTo(cx - w * 0.38, topY + h * 0.12); ctx.lineTo(cx - w * 0.36, topY + h * 0.78); ctx.stroke();
       /* rim + cocoa surface */
       ctx.fillStyle = '#F7E3CB'; ctx.beginPath(); ctx.ellipse(cx, topY, w / 2, w * 0.14, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#5C3218'; ctx.beginPath(); ctx.ellipse(cx, topY + 1.5, w / 2 * 0.84, w * 0.115, 0, 0, Math.PI * 2); ctx.fill();
+      var lvl = sip ? eatBites * h * 0.012 : 0; ctx.fillStyle = '#5C3218'; ctx.beginPath(); ctx.ellipse(cx, topY + 1.5 + lvl, w / 2 * 0.84 * (1 - eatBites*0.008), w * 0.115, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,214,170,.35)'; ctx.beginPath(); ctx.ellipse(cx - w * 0.12, topY, w * 0.2, w * 0.035, -0.15, 0, Math.PI * 2); ctx.fill();
       /* marshmallows floating on top */
       var ms = [[-0.17, -0.02, -0.25], [0.02, 0.015, 0.2], [0.19, -0.025, -0.1]];
@@ -2325,7 +2325,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       var bcx = (skBaseX + skTipX) / 2 + w * 0.01, bcy = (skBaseY + skTipY) / 2 - ch * 0.06;
       var ang = Math.atan2(skTipX - skBaseX, -(skTipY - skBaseY));
       ctx.save(); ctx.translate(bcx, bcy); ctx.rotate(ang);
-      var bw = w * 0.52, bh = ch * 0.52;
+      var bw = w * 0.52, bh = ch * 0.52 * (eat ? Math.max(0.45, 1 - eatBites * 0.11) : 1);
       var hg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
       hg.addColorStop(0, '#F6C877'); hg.addColorStop(0.5, '#DE8E3A'); hg.addColorStop(1, '#9E5620');
       ctx.fillStyle = hg;
@@ -2371,6 +2371,23 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       var glow = ctx.createRadialGradient(cx, baseY - ch * 0.5, 2, cx, baseY - ch * 0.5, glowR);
       glow.addColorStop(0, 'rgba(255,170,96,' + glowA + ')'); glow.addColorStop(1, 'rgba(255,170,96,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, baseY - ch * 0.5, glowR, 0, Math.PI * 2); ctx.fill();
+      /* eating scene: the item is picked up toward the viewer (POV), tilted for a bite/sip, then lowered */
+      var eatK = 0;
+      if (tasteItem) {
+        var cyc = (t % 4.2) / 4.2;
+        eatPhase = cyc;
+        eatBites = Math.floor(t / 4.2) % 6;
+        var up = cyc < 0.28 ? cyc / 0.28 : cyc < 0.72 ? 1 : 1 - (cyc - 0.72) / 0.28;
+        eatK = up * up * (3 - 2 * up);
+      }
+      ctx.save();
+      if (eatK > 0) {
+        var tx = cx + (W * 0.5 - cx) * eatK;
+        var ty = baseY + (H * 1.02 - baseY) * eatK;
+        var sc = 1 + eatK * 1.9;
+        var tilt = Math.sin(Math.min(1, Math.max(0, (eatPhase - 0.28) / 0.44)) * Math.PI) * 0.16 * eatK;
+        ctx.translate(tx, ty); ctx.rotate(tilt); ctx.scale(sc, sc); ctx.translate(-cx, -baseY);
+      }
       if (cupType === 'cocoa') {
         drawMug(cx, baseY, cw, ch, t);
         drawSteam(t, cx, baseY - ch * 0.82, cw * 0.84, ch);
@@ -2383,6 +2400,19 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         drawSteam(t, cx, rimY, cw * 0.9, ch);
         cupGeom = { left: cx - cw * 0.70, top: rimY - ch * 0.14, width: cw * 1.40, height: ch * 1.20 };
       }
+      /* noodle strand pulled toward the viewer while slurping */
+      if (tasteItem === 'ramen' && eatK > 0.85) {
+        ctx.strokeStyle = 'rgba(255,238,200,.95)'; ctx.lineCap = 'round';
+        for (var ns2 = 0; ns2 < 4; ns2++) {
+          ctx.lineWidth = Math.max(1.4, cw * 0.035);
+          ctx.beginPath();
+          var sx = cx + (ns2 - 1.5) * cw * 0.07;
+          ctx.moveTo(sx, rimY);
+          ctx.quadraticCurveTo(sx + Math.sin(t * 9 + ns2) * cw * 0.08, baseY + ch * 0.5, cx + (ns2 - 1.5) * cw * 0.05, baseY + ch * 1.15);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     /* ---------- frame ---------- */
