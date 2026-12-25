@@ -1678,6 +1678,10 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
     var skinMode = 'classic';
     var pbuf = document.createElement('canvas'), pctx = pbuf.getContext('2d');
     var pixW = 0, pixH = 0, hrow = 0, cliffHArt = 2, sillArt = 0;
+    /* fine sub-tile layer (1/2 tile): moving objects + sill products, fw = pixW*2, fh = pixH*2 */
+    var fbuf = document.createElement('canvas'), fctx = fbuf.getContext('2d');
+    var fw = 0, fh = 0;
+    var fcomp = document.createElement('canvas'), fcompCtx = fcomp.getContext('2d');
     var shelfArt = [], skyCache = null, terrainCache = null, cacheKey = '';
     var fxCanvas = null, fxCtx = null, fxImg = null;
     var last = 0, tSec = 0;
@@ -1784,6 +1788,13 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
         pixH = Math.max(24, Math.round(pixW * H / W));
         pbuf.width = pixW; pbuf.height = pixH;
         pctx.imageSmoothingEnabled = false;
+        /* half-tile layer: 2× resolution buffer for moving objects + sill products */
+        fw = pixW * 2; fh = pixH * 2;
+        fbuf.width = fw; fbuf.height = fh;
+        fctx.imageSmoothingEnabled = false;
+        var gwf = Math.max(1, Math.round(W * DPR)), ghf = Math.max(1, Math.round(H * DPR));
+        fcomp.width = gwf; fcomp.height = ghf;
+        fcompCtx.imageSmoothingEnabled = false;
         cacheKey = ''; MOS.key = ''; MOS.groutKey = '';
         pxBuildGrout();
       }
@@ -3184,7 +3195,7 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
     }
 
     /* mosaic buffers: base tiles (static scene) + work ImageData composed each frame */
-    var MOS = { key: '', baseBytes: null, img: null, reflH: null, reflV: null, reflP: null, grout: null, groutKey: '' };
+    var MOS = { key: '', baseBytes: null, img: null, reflH: null, reflV: null, reflP: null, grout: null, groutKey: '', fgrout: null };
     var mtnTop = null;
 
     function pxBuildGrout() {
@@ -3206,6 +3217,18 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
       /* faint top-left catch-light on each tile: one thin pale line along the upper seam */
       g2.fillStyle = 'rgba(255,255,255,0.055)';
       for (i = 1; i < pixH; i++) g2.fillRect(0, Math.round(i * th) - (lw >> 1) - 1, gw, 1);
+      /* fine sub-tile grout (1/2 tile): same seams on a ×2 grid, lighter so fine sprites stay crisp */
+      var fgc = MOS.fgrout || (MOS.fgrout = document.createElement('canvas'));
+      fgc.width = gw; fgc.height = gh;
+      var fg2 = fgc.getContext('2d');
+      fg2.clearRect(0, 0, gw, gh);
+      var ftw = gw / (pixW * 2), fth = gh / (pixH * 2);
+      var flw = Math.max(1, Math.round(Math.min(ftw, fth) * 0.12));
+      fg2.fillStyle = 'rgba(3,9,22,0.17)';
+      for (i = 1; i < pixW * 2; i++) fg2.fillRect(Math.round(i * ftw) - (flw >> 1), 0, flw, gh);
+      for (i = 1; i < pixH * 2; i++) fg2.fillRect(0, Math.round(i * fth) - (flw >> 1), gw, flw);
+      fg2.fillStyle = 'rgba(255,255,255,0.045)';
+      for (i = 1; i < pixH * 2; i++) fg2.fillRect(0, Math.round(i * fth) - (flw >> 1) - 1, gw, 1);
     }
 
     /* builds the static mosaic tile scene (sky, ridge, sea, shelf, snowfield, sill) */
@@ -3532,107 +3555,252 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
         pctx.fillRect(gx3, fy2, 2, 1);
       }
       pctx.globalAlpha = 1;
-      /* drifting ice floes */
-      for (k = 0; k < iceFloes.length; k++) {
-        var fl = iceFloes[k];
-        var u3 = ((fl.x + t * fl.sp + 1.2) % 1.2 + 1.2) % 1.2 - 0.1;
-        var ix = Math.round(u3 * pixW);
-        if (ix < -12 || ix > pixW + 12) continue;
-        var iy = seaTop + Math.round(span * fl.yf);
-        if (iy >= shelfArt[clamp(ix, 0, pixW - 1)] - 2) continue;
-        var iw = Math.max(4, Math.round(fl.w * pixW * 1.4)), ih = 2 + (k % 2);
-        pctx.fillStyle = pal.ice[1]; pctx.fillRect(ix - Math.round(iw / 2), iy, iw, ih);
-        pctx.fillStyle = pal.ice[0]; pctx.fillRect(ix - Math.round(iw / 2), iy, Math.max(2, iw - 2), 1);
-        pctx.fillStyle = pal.ice[2]; pctx.fillRect(ix - Math.round(iw / 2) + 1, iy + ih, iw - 1, 1);
-        pctx.fillStyle = 'rgba(4,12,22,.35)'; pctx.fillRect(ix - Math.round(iw / 2) + 2, iy + ih + 1, iw, 1);
-      }
+      /* drifting ice floes are painted on the fine sub-tile layer (fxFloes) */
       pctx.restore();
       pctx.globalAlpha = 1;
     }
-    function pxVessel(t, pal) {
+    /* ================================================================
+       FINE SUB-TILE LAYER (1/2 tile = 2× resolution)
+       Moving objects (penguins, krill trawler, fish, spray, drifting
+       floes) and the sill products (ramen / hot bar / hot cocoa) are
+       painted on a 2× buffer — fw = pixW×2, fh = pixH×2 — so every fine
+       pixel is half a mosaic tile. The layer is composited ABOVE the
+       base mosaic grout and grouted on its own half-size seams, reading
+       as "finer pieces of glass" inlaid over the unchanged background.
+       ================================================================ */
+    var hutLights = null;
+
+    function fRect(x, y, w, h, col, a) {
+      if (a != null) fctx.globalAlpha = a;
+      fctx.fillStyle = col;
+      fctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+      if (a != null) fctx.globalAlpha = 1;
+    }
+
+    /* ---------- drifting sea floes: faceted half-tile mini icebergs ---------- */
+    function fxFloes(t, pal) {
+      var seaTop2 = hrow * 2;
+      var seaBot2 = Math.min(sillArt * 2, Math.round(0.665 * fh));
+      var span2 = Math.max(1, seaBot2 - seaTop2);
+      for (var k = 0; k < iceFloes.length; k++) {
+        var fl = iceFloes[k];
+        var u = ((fl.x + t * fl.sp + 1.2) % 1.2 + 1.2) % 1.2 - 0.1;
+        var ix = Math.round(u * fw);
+        if (ix < -34 || ix > fw + 34) continue;
+        var iy = seaTop2 + Math.round(span2 * fl.yf);
+        var bx = clamp(Math.floor(ix / 2), 0, pixW - 1);
+        if (iy >= shelfArt[bx] * 2 - 4) continue;
+        var iw = Math.max(10, Math.round(fl.w * fw * 1.4));
+        var ih = 4 + (k % 2) * 2;
+        iy += Math.round(Math.sin(t * 0.9 + fl.ph) * 0.6);
+        var half = Math.round(iw / 2);
+        /* water shadow under the floe */
+        fRect(ix - half + 2, iy, iw - 1, 1, 'rgba(4,12,22,.42)');
+        fRect(ix - half + 4, iy + 1, iw - 4, 1, 'rgba(4,12,22,.22)');
+        /* faceted ice body (rows top → waterline) */
+        for (var r = 0; r < ih; r++) {
+          var kk = r / Math.max(1, ih - 1);
+          var w = Math.max(4, Math.round(iw * (0.46 + 0.54 * kk)));
+          var x = ix - Math.round(w / 2);
+          var y = iy - ih + r;
+          fRect(x, y, w, 1, r === 0 ? pal.ice[0] : (r < ih - 2 ? pal.ice[1] : pal.ice[2]));
+          if (r === 0) fRect(x + 1, y, Math.max(2, Math.round(w * 0.5)), 1, '#ffffff');
+          else if (r < ih - 1) {
+            fRect(x + 1, y, Math.max(1, Math.round(w * 0.22)), 1, 'rgba(255,255,255,.5)');
+            fRect(x + w - Math.max(1, Math.round(w * 0.22)), y, Math.max(1, Math.round(w * 0.22)), 1, 'rgba(70,120,160,.5)');
+          }
+        }
+        /* snow peaks on top + crack + waterline foam */
+        var p1 = ix - Math.round(half * 0.32), p2 = ix + Math.round(half * 0.22);
+        fRect(p1 - 1, iy - ih - 1, 3, 1, pal.ice[0]);
+        fRect(p1, iy - ih - 2, 2, 1, '#ffffff');
+        fRect(p2 - 1, iy - ih - 1, 2, 1, pal.ice[1]);
+        fRect(ix - Math.round(half * 0.05), iy - 2, 1, 2, pal.iceSh, 0.8);
+        fRect(ix - half + 1, iy, 2, 1, pal.foam, 0.7);
+        fRect(ix + half - 3, iy, 2, 1, pal.foam, 0.55);
+      }
+    }
+
+    /* ---------- krill trawler: hull, bridge, funnel, flag, net, wake, smoke ---------- */
+    function fxVessel(t, pal) {
       var span = W + 340;
       var xc = ((t * 13 + span * 0.42) % span) - 170;
       var yc = hy + H * 0.055 + Math.sin(t * 0.7) * 1.5;
-      var ax = Math.round(xc / W * pixW);
-      var ay = Math.round(yc / H * pixH);
+      var ax = Math.round(xc / W * fw);
+      var ay = Math.round(yc / H * fh);
       var Lc = clamp(W * 0.13, 110, 190);
-      var Lp = clamp(Math.round(Lc / W * pixW), 16, 46);
-      var hp = Math.max(5, Math.round(Lp * 0.42));
+      var Lp = clamp(Math.round(Lc / W * fw), 32, 92);
+      var hp = Math.max(10, Math.round(Lp * 0.42));
       var left = ax - Math.floor(Lp / 2);
-      /* wake */
-      pctx.fillStyle = 'rgba(220,240,255,.55)';
-      pctx.fillRect(left - Math.round(Lp * 0.5), ay - 1, Math.round(Lp * 0.42), 1);
-      pctx.fillRect(left - Math.round(Lp * 0.36), ay + 1, Math.round(Lp * 0.3), 1);
-      /* hull */
-      var hullTop = ay - Math.round(hp * 0.35), hullH = Math.max(3, Math.round(hp * 0.36));
-      pctx.fillStyle = '#26313e'; pctx.fillRect(left, hullTop, Lp, hullH);
-      pctx.fillStyle = '#8e3b2e'; pctx.fillRect(left + 1, hullTop + hullH - 1, Lp - 2, 1);
-      pctx.fillStyle = '#26313e'; pctx.fillRect(left + Lp, hullTop + 1, 1, Math.max(1, hullH - 2));
-      /* superstructure + bridge */
-      var sw = Math.max(3, Math.round(Lp * 0.30)), sh = Math.max(2, Math.round(hp * 0.36));
-      var sx = left + Math.round(Lp * 0.52), sy = hullTop - sh;
-      pctx.fillStyle = '#d8dee6'; pctx.fillRect(sx, sy, sw, sh);
-      pctx.fillRect(sx + Math.round(sw * 0.25), sy - Math.max(1, Math.round(hp * 0.2)), Math.max(2, Math.round(sw * 0.55)), Math.max(1, Math.round(hp * 0.2)));
-      pctx.fillStyle = '#39434f'; pctx.fillRect(left + Math.round(Lp * 0.40), hullTop - Math.round(hp * 0.55), 2, Math.max(2, Math.round(hp * 0.2)));
-      /* warm windows */
-      pctx.fillStyle = '#ffd58a';
-      var wy2 = sy + Math.max(1, Math.round(sh * 0.35));
-      for (var wi = 0; wi < 3; wi++) {
-        var wx = sx + 1 + wi * Math.max(2, Math.round(sw * 0.32));
-        if (wx < sx + sw - 1) pctx.fillRect(wx, wy2, 1, 1);
+      var i, s;
+      var hullTop = ay - Math.round(hp * 0.35);
+      var hullH = Math.max(5, Math.round(hp * 0.40));
+      var bowRise = Math.max(1, Math.round(hullH * 0.28));
+
+      /* --- wake (trailing left) + bow spray (right) --- */
+      var wk = 0.5 + 0.28 * Math.sin(t * 2.2);
+      fRect(left - Math.round(Lp * 0.64), ay, Math.round(Lp * 0.56), 1, '#e8f6ff', wk);
+      fRect(left - Math.round(Lp * 0.48), ay + 1, Math.round(Lp * 0.38), 1, '#cfe6f7', wk * 0.8);
+      fRect(left - Math.round(Lp * 0.32), ay + 2, Math.round(Lp * 0.24), 1, '#e8f6ff', wk * 0.55);
+      fRect(left - Math.round(Lp * 0.72), ay - 1, Math.round(Lp * 0.14), 1, '#ffffff', wk * 0.7);
+      var bwv = 0.5 + 0.35 * Math.abs(Math.sin(t * 2.6));
+      fRect(left + Lp - 2, ay - 1, 3, 1, '#ffffff', bwv * 0.9);
+      fRect(left + Lp, ay, Math.round(Lp * 0.14) + 1, 1, '#ffffff', bwv);
+      fRect(left + Lp + Math.round(Lp * 0.07), ay + 1, Math.round(Lp * 0.10), 1, '#e8f6ff', bwv * 0.7);
+      fRect(left + Lp + 1, ay - 2, 1, 1, '#ffffff', bwv * 0.8);
+
+      /* --- stern gantry + trawl net astern (hanging mesh + krill glints) --- */
+      var gantryX = left + Math.round(Lp * 0.12);
+      var gantryTop = hullTop - Math.round(hp * 0.74);
+      fRect(gantryX, gantryTop, 1, hullTop - gantryTop + 1, '#3a4653');
+      fRect(gantryX - Math.round(Lp * 0.17), gantryTop, Math.round(Lp * 0.17) + 1, 1, '#3a4653');
+      var netX0 = gantryX - Math.round(Lp * 0.17), netY0 = gantryTop + 1;
+      var netX1 = left - Math.round(Lp * 0.44), netY1 = ay;
+      var nd = Math.max(8, Math.round(Lp * 0.55));
+      var krill = 0;
+      for (s = 0; s <= nd; s++) {
+        var uu = s / nd;
+        var lx = Math.round(netX0 + (netX1 - netX0) * uu);
+        var ly = Math.round(netY0 + (netY1 - netY0) * uu + Math.sin(uu * Math.PI) * 2);
+        var drop = Math.round(2 + uu * 4);
+        fRect(lx, ly, 1, 1, 'rgba(226,240,252,.6)');
+        if (s % 2 === 0) fRect(lx, ly + 1, 1, drop, 'rgba(226,240,252,.34)');
+        if (s % 2 === 1 && s > 1 && s < nd) fRect(lx, ly + Math.round(drop * 0.5), 1, 1, 'rgba(226,240,252,.5)');
+        if (s > 2 && s < nd - 1 && s % 3 === 0) {
+          krill++;
+          if (krill % 2 === 0) fRect(lx, ly + drop, 1, 1, '#ff9a72', 0.9);
+          else fRect(lx, ly + drop - 1, 1, 1, '#ffc09a', 0.8);
+        }
       }
-      /* stern gantry + net lines */
-      pctx.fillStyle = '#39434f'; pctx.fillRect(left + 1, hullTop - Math.round(hp * 0.55), 1, Math.round(hp * 0.55));
-      pctx.fillRect(left + 1, hullTop - Math.round(hp * 0.55), Math.round(Lp * 0.16), 1);
-      pctx.fillStyle = 'rgba(200,220,240,.45)';
-      pctx.fillRect(left - Math.round(Lp * 0.18), hullTop + 1, Math.round(Lp * 0.18), 1);
-      pctx.fillRect(left - Math.round(Lp * 0.1), hullTop + 3, Math.round(Lp * 0.1), 1);
-      /* smoke puffs */
-      for (var sm = 0; sm < 3; sm++) {
-        var su = ((t * 0.25 + sm / 3) % 1);
-        pctx.globalAlpha = 0.55 * (1 - su);
-        pctx.fillStyle = '#c9d4e0';
-        var ps = su > 0.5 ? 2 : 1;
-        pctx.fillRect(left + Math.round(Lp * 0.41) - Math.round(su * Lp * 0.2), hullTop - Math.round(hp * 0.62) - Math.round(su * hp * 0.5), ps, ps);
+
+      /* --- hull: steel blue-grey, red waterline, dark keel, flared bow --- */
+      for (i = 0; i < hullH; i++) {
+        var yy = hullTop + i;
+        var xL = left + (i === hullH - 1 ? 1 : 0);
+        var xR = left + Lp - (i < 1 ? bowRise : 0) - (i === hullH - 1 ? 2 : 0);
+        var ww = Math.max(3, xR - xL);
+        fRect(xL, yy, ww, 1, i === 0 ? '#3d4c5e' : (i === hullH - 1 ? '#1b2530' : '#26313e'));
+        if (i === 1) fRect(xL + 1, yy, ww - 2, 1, '#334150');
+        if (i >= hullH - 2) fRect(xL, yy, ww, 1, i === hullH - 1 ? '#7a2f25' : '#9a4031');
       }
-      pctx.globalAlpha = 1;
-      var lpArt = Math.round(28 / H * pixH);
-      var boxTopArt = hullTop - hp - lpArt;
+      fRect(left + Lp - bowRise - 1, hullTop - 1, bowRise + 1, 1, '#4d5d70');
+      fRect(left + Lp - bowRise, hullTop - 2, 2, 1, '#e8eef4');
+      /* deck rail + portholes glowing warm */
+      fRect(left + 2, hullTop - 1, Math.round(Lp * 0.30), 1, '#5a6a7c');
+      var portY = hullTop + Math.max(2, Math.round(hullH * 0.26));
+      for (i = 0; i < 3; i++) {
+        var pxx = left + Math.round(Lp * (0.14 + i * 0.10));
+        fRect(pxx - 1, portY - 1, 4, 4, '#ffc56a', 0.22);
+        fRect(pxx, portY, 2, 2, '#ffd58a');
+        fRect(pxx, portY, 1, 1, '#fff6d8');
+      }
+
+      /* --- funnel with red band + dark cap (behind superstructure) --- */
+      var fnw = Math.max(2, Math.round(Lp * 0.085));
+      var fnx = left + Math.round(Lp * 0.34);
+      var fnTop = hullTop - Math.round(hp * 0.98);
+      fRect(fnx, fnTop, fnw + 1, hullTop - fnTop, '#37424f');
+      fRect(fnx, fnTop, fnw + 1, 1, '#1c242d');
+      fRect(fnx, fnTop + 2, fnw + 1, 2, '#c4473a');
+      fRect(fnx, fnTop + 1, 1, hullTop - fnTop - 2, '#4a5867');
+
+      /* --- superstructure + bridge (white hull-house, shadowed right flank) --- */
+      var sw = Math.max(6, Math.round(Lp * 0.30)), sh = Math.max(4, Math.round(hp * 0.42));
+      var sx = left + Math.round(Lp * 0.48), sy = hullTop - sh;
+      fRect(sx, sy, sw, sh, '#d8dee6');
+      fRect(sx, sy, sw, 1, '#f4f8fb');
+      fRect(sx + sw - Math.max(1, Math.round(sw * 0.26)), sy + 1, Math.max(1, Math.round(sw * 0.26)), sh - 1, '#aebac8');
+      fRect(sx, sy + sh - 1, sw, 1, '#8f9cab');
+      var bw = Math.max(4, Math.round(sw * 0.62)), bh = Math.max(3, Math.round(sh * 0.55));
+      var bx = sx + Math.round((sw - bw) * 0.35), by = sy - bh;
+      fRect(bx, by, bw, bh, '#e3e9ef');
+      fRect(bx, by, bw, 1, '#ffffff');
+      fRect(bx + bw - 1, by + 1, 1, bh - 1, '#a9b6c4');
+      var wgap = Math.max(3, Math.round(bw / 3.2));
+      for (i = 0; i < 3; i++) {
+        var wwx = bx + 1 + i * wgap;
+        if (wwx + 1 < bx + bw - 1) {
+          fRect(wwx - 1, by + 1, 4, 4, '#ffc56a', 0.18);
+          fRect(wwx, by + 2, 2, 2, '#ffd58a');
+          fRect(wwx, by + 2, 1, 1, '#fff6d8');
+        }
+      }
+
+      /* --- mast + waving striped pennant --- */
+      var mastX = bx + 1, mastTop = by - Math.max(4, Math.round(hp * 0.52));
+      fRect(mastX, mastTop, 1, by - mastTop + 1, '#cfd8e2');
+      fRect(mastX - 1, mastTop, 3, 1, '#e8eef4');
+      for (i = 0; i < 5; i++) {
+        var fdy = Math.round(Math.sin(t * 5.5 + i * 0.9) * 0.6);
+        fRect(mastX + 1 + i, mastTop + 1 + fdy, 1, i > 2 ? 2 : 3, i % 2 ? '#f4f8fb' : '#e04b3a');
+      }
+
+      /* --- smoke puffs drifting back from the funnel --- */
+      for (i = 0; i < 5; i++) {
+        var su = ((t * 0.24 + i / 5) % 1 + 1) % 1;
+        var al = 0.62 * (1 - su) * (1 - su * 0.3);
+        var psz = 1 + Math.floor(su * 2.6);
+        var px3 = fnx + Math.round(fnw * 0.5) - Math.round(su * Lp * 0.18);
+        var py3 = fnTop - 1 - Math.round(su * hp * 0.85);
+        fRect(px3 - psz, py3 - psz + 1, psz * 2, psz, '#cfdae6', al);
+        fRect(px3 - psz, py3 - psz, Math.max(1, psz), 1, '#eef4fa', al * 0.9);
+      }
+
+      var lpArt = Math.round(28 / H * fh);
+      var boxTop = hullTop - hp - lpArt;
       vesselBox = {
-        left: (left - Math.round(Lp * 0.2)) / pixW * W,
-        top: boxTopArt / pixH * H,
-        width: (Lp + Math.round(Lp * 0.4)) / pixW * W,
-        height: ((ay + 4) - boxTopArt) / pixH * H
+        left: (left - Math.round(Lp * 0.2)) / fw * W,
+        top: boxTop / fh * H,
+        width: (Lp + Math.round(Lp * 0.4)) / fw * W,
+        height: ((ay + 8) - boxTop) / fh * H
       };
     }
 
-    function pxFloe(t, pal) {
+    /* ---------- the Antarctica Future Fund floe: faceted twin-peak iceberg ---------- */
+    function fxFloe(t, pal) {
       var span = W + 300;
       var xc = span - (((t * 4.5 + 500) % span)) - 150;
       var yc = hy + H * 0.115 + Math.sin(t * 0.55 + 2) * 1.6;
-      var ax = Math.round(xc / W * pixW), ay = Math.round(yc / H * pixH);
+      var ax = Math.round(xc / W * fw), ay = Math.round(yc / H * fh);
       var Lc = clamp(W * 0.085, 70, 130);
-      var Lp = clamp(Math.round(Lc / W * pixW), 10, 30);
-      var hh = Math.max(3, Math.round(Lp * 0.32));
-      pctx.fillStyle = 'rgba(6,18,34,.55)'; pctx.fillRect(ax - Math.round(Lp / 2), ay + 1, Lp, 2);
-      for (var r = 0; r < hh; r++) {
+      var Lp = clamp(Math.round(Lc / W * fw), 20, 60);
+      var hh = Math.max(6, Math.round(Lp * 0.34));
+      var half = Math.round(Lp / 2);
+      var i, r;
+      /* water shadow / reflection */
+      fRect(ax - half + 2, ay + 1, Lp - 2, 1, 'rgba(6,18,34,.55)');
+      fRect(ax - half + 6, ay + 2, Lp - 8, 1, 'rgba(6,18,34,.32)');
+      /* faceted body rows (wider toward the waterline) */
+      for (r = 0; r < hh; r++) {
         var k = r / Math.max(1, hh - 1);
-        var w = Math.round(Lp * (0.34 + 0.66 * k));
-        var x = ax - Math.round(w / 2), y = ay - hh + r;
-        pctx.fillStyle = (r === 0) ? pal.ice[0] : (r < hh * 0.55 ? pal.ice[1] : pal.ice[2]);
-        pctx.fillRect(x, y, w, 1);
-        if (r < 2) { pctx.fillStyle = pal.ice[1]; pctx.fillRect(x + 1, y + 1, Math.max(1, w - 2), 1); }
-        pctx.fillStyle = 'rgba(255,255,255,.6)'; pctx.fillRect(x, y, Math.max(1, Math.round(w * 0.3)), 1);
+        var w = Math.round(Lp * (0.30 + 0.70 * k));
+        var skew = Math.round((1 - k) * Lp * 0.10);
+        var x = ax - Math.round(w / 2) + skew, yy = ay - hh + r;
+        fRect(x, yy, w, 1, r < 2 ? pal.ice[0] : (k < 0.62 ? pal.ice[1] : pal.ice[2]));
+        fRect(x, yy, Math.max(1, Math.round(w * 0.20)), 1, r < 2 ? '#ffffff' : 'rgba(255,255,255,.5)');
+        fRect(x + w - Math.max(1, Math.round(w * 0.26)), yy, Math.max(1, Math.round(w * 0.26)), 1, 'rgba(64,116,156,.55)');
+        if (r > 1 && r < hh - 1) {
+          fRect(x + Math.round(w * 0.36), yy, 1, 1, pal.ice[0], 0.7);
+          fRect(x + Math.round(w * 0.62), yy, 1, 1, pal.iceSh, 0.6);
+        }
       }
-      pctx.fillStyle = 'rgba(60,120,170,.45)';
-      pctx.fillRect(ax + 1, ay - hh + 2, 1, Math.max(1, hh - 2));
-      var lpArt2 = Math.round(28 / H * pixH);
+      /* twin snow peaks + white cap */
+      fRect(ax - Math.round(Lp * 0.20), ay - hh - 2, 3, 2, pal.ice[0]);
+      fRect(ax - Math.round(Lp * 0.20), ay - hh - 3, 2, 1, '#ffffff');
+      fRect(ax + Math.round(Lp * 0.14), ay - hh - 1, 2, 1, pal.ice[1]);
+      fRect(ax - Math.round(Lp * 0.30), ay - hh, Math.round(Lp * 0.46), 1, '#ffffff');
+      /* crack line + waterline foam + sparkle */
+      for (i = 0; i < Math.max(2, Math.round(hh * 0.4)); i++) fRect(ax - 1 + (i > 1 ? 1 : 0), ay - Math.round(hh * 0.55) + i, 1, 1, pal.iceSh, 0.8);
+      fRect(ax - half + 1, ay, Math.max(2, Math.round(Lp * 0.12)), 1, pal.foam, 0.75);
+      fRect(ax + half - Math.round(Lp * 0.12) - 1, ay, Math.max(2, Math.round(Lp * 0.10)), 1, pal.foam, 0.6);
+      if (Math.abs(Math.sin(t * 1.8 + 1.3)) > 0.75) fRect(ax - Math.round(Lp * 0.24), ay - Math.round(hh * 0.5), 1, 1, '#ffffff', 0.9);
+      var lpArt2 = Math.round(28 / H * fh);
       var fTop = ay - hh - lpArt2;
       floeBox = {
-        left: (ax - Math.round(Lp * 0.6)) / pixW * W,
-        top: fTop / pixH * H,
-        width: Math.round(Lp * 1.2) / pixW * W,
-        height: ((ay + 4) - fTop) / pixH * H
+        left: (ax - Math.round(Lp * 0.6)) / fw * W,
+        top: fTop / fh * H,
+        width: Math.round(Lp * 1.2) / fw * W,
+        height: ((ay + 8) - fTop) / fh * H
       };
     }
 
@@ -3699,6 +3867,8 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
       pctx.fillStyle = pal.windowHi; pctx.fillRect(wx1, wy, 1, 1); pctx.fillRect(wx2, wy, 1, 1);
       pctx.fillStyle = 'rgba(255,190,120,.28)';
       pctx.fillRect(x - 1, baseY + 1, w + 2, 1);
+      /* fine-layer storm glow anchors (windows, beacon, base) */
+      hutLights = { wx1: wx1 * 2, wx2: wx2 * 2, wy: wy * 2, ww: ww * 2, wh: wh * 2, mx: mastX * 2, my: mastTop * 2, baseY: baseY * 2, x: x * 2, w: w * 2 };
       var lpArt3 = Math.round(28 / H * pixH);
       var hTop = mastTop - lpArt3;
       hutBox = {
@@ -3734,186 +3904,344 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
       pctx.globalAlpha = 1;
     }
 
-    function pxRipples(t, pal) {
+    /* ---------- spray / ripples / droplets on the water (half-tile dots) ---------- */
+    function fxRipples(t, pal) {
       for (var i = 0; i < ripples.length; i++) {
         var r = ripples[i];
         var age = (t - r.t0) / r.life;
         if (age < 0 || age >= 1) continue;
-        var ax = Math.round(r.x / W * pixW), ay = Math.round(r.y / H * pixH);
-        var rx = 1 + r.maxR / W * pixW * Math.pow(age, 0.62);
-        var ry = Math.max(1, rx * 0.3);
-        var a = Math.pow(1 - age, 1.4) * r.alpha * 2.2;
-        if (a <= 0.02) continue;
-        pctx.globalAlpha = Math.min(1, a); pctx.fillStyle = pal.seaHi;
-        for (var s = 0; s < 8; s++) {
-          var ang = s / 8 * Math.PI * 2;
-          pctx.fillRect(Math.round(ax + Math.cos(ang) * rx), Math.round(ay + Math.sin(ang) * ry), 1, 1);
+        var ax = r.x / W * fw, ay = r.y / H * fh;
+        var rx = 2 + r.maxR / W * fw * Math.pow(age, 0.62);
+        var ry = Math.max(1, rx * 0.28);
+        var a = Math.pow(1 - age, 1.3) * r.alpha * 1.9;
+        if (a <= 0.03) continue;
+        var n = 14;
+        fctx.globalAlpha = Math.min(1, a);
+        fctx.fillStyle = pal.seaHi;
+        for (var s = 0; s < n; s++) {
+          var ang = s / n * Math.PI * 2;
+          fctx.fillRect(Math.round(ax + Math.cos(ang) * rx), Math.round(ay + Math.sin(ang) * ry), 1, 1);
         }
+        if (r.double) {
+          fctx.globalAlpha = Math.min(1, a * 0.6);
+          for (var s2 = 0; s2 < n; s2++) {
+            var ang2 = s2 / n * Math.PI * 2;
+            fctx.fillRect(Math.round(ax + Math.cos(ang2) * rx * 0.55), Math.round(ay + Math.sin(ang2) * ry * 0.55), 1, 1);
+          }
+        }
+        fctx.globalAlpha = 1;
       }
-      pctx.globalAlpha = 1;
     }
-    function pxDroplets(pal) {
+    function fxDroplets(pal) {
       for (var i = 0; i < droplets.length; i++) {
         var d = droplets[i];
-        pctx.globalAlpha = clamp(d.life / 0.5, 0, 1) * 0.8; pctx.fillStyle = '#e2f2fc';
-        pctx.fillRect(Math.round(d.x / W * pixW), Math.round(d.y / H * pixH), 1, 1);
+        var a = clamp(d.life / 0.5, 0, 1) * 0.85;
+        var x = Math.round(d.x / W * fw), y = Math.round(d.y / H * fh);
+        fRect(x, y, 1, 1, '#eaf6ff', a);
+        if (a > 0.55) fRect(x, y - 1, 1, 1, '#ffffff', a * 0.7);
       }
-      pctx.globalAlpha = 1;
     }
-    function pxFish(t, pal) {
+
+    /* ---------- leaping silver fish (half-tile sprite with a tiny splash) ---------- */
+    function fxFish(t, pal) {
       if (!fish) return;
       var u = clamp(fish.t / fish.dur, 0, 1);
       var x0 = fish.x0, y0 = fish.y0, x1 = fish.x1, y1 = fish.y1;
-      var cx = (x0 + x1) / 2 + (fish.side || 0) * 4, cy = Math.min(y0, y1) - fish.peak;
-      var px = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * x1;
-      var py = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * y1;
-      var dx = 2 * (1 - u) * (cx - x0) + 2 * u * (x1 - cx);
-      var ax = Math.round(px / W * pixW), ay = Math.round(py / H * pixH);
-      var dir = dx >= 0 ? 1 : -1;
-      var len = 3 + (fish.len > 20 ? 1 : 0);
-      pctx.fillStyle = '#e8f2fa';
-      for (var s = 0; s < len; s++) pctx.fillRect(ax + (dir > 0 ? -s : s), ay, 1, 1);
-      pctx.fillStyle = '#9fc0d8';
-      pctx.fillRect(ax + (dir > 0 ? -len : len), ay - 1 + ((Math.floor(t * 10) & 1) ? 1 : 0), 1, 1);
-      pctx.fillStyle = '#ffffff'; pctx.fillRect(ax, ay - 1, 1, 1);
+      var cxC = (x0 + x1) / 2 + (fish.side || 0) * 4, cyC = Math.min(y0, y1) - fish.peak;
+      var pxC = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cxC + u * u * x1;
+      var pyC = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cyC + u * u * y1;
+      var dxC = 2 * (1 - u) * (cxC - x0) + 2 * u * (x1 - cxC);
+      var dyC = 2 * (1 - u) * (cyC - y0) + 2 * u * (y1 - cyC);
+      var ax = Math.round(pxC / W * fw), ay = Math.round(pyC / H * fh);
+      var dir = dxC >= 0 ? 1 : -1;
+      var slope = dxC !== 0 ? clamp(dyC / dxC, -1.4, 1.4) : 0;
+      var len = 7 + (fish.len > 20 ? 2 : 0);
+      var i, xx, yy;
+      /* sparkling splash where it breaks the surface (take-off & plunge) */
+      if (u < 0.14 || u > 0.86) {
+        var sx0 = Math.round((u < 0.14 ? x0 : x1) / W * fw), sy0 = Math.round((u < 0.14 ? y0 : y1) / H * fh);
+        var sa = u < 0.14 ? 1 - u / 0.14 : (u - 0.86) / 0.14;
+        fRect(sx0 - 3, sy0 + 1, 7, 1, '#eaf6ff', 0.65 * sa);
+        fRect(sx0 - 1, sy0 - 2 - Math.round(sa * 2), 1, 2, '#ffffff', 0.8 * sa);
+        fRect(sx0 + 2, sy0 - 1 - Math.round(sa * 3), 1, 1, '#ffffff', 0.7 * sa);
+        fRect(sx0 - 3, sy0 - 1 - Math.round(sa * 2), 1, 1, '#dff0ff', 0.6 * sa);
+      }
+      /* body tilted along the arc: tail → head */
+      for (i = 0; i < len; i++) {
+        var k = i / Math.max(1, len - 1);                     /* 0 tail → 1 head */
+        xx = ax + dir * (i - Math.round(len / 2));
+        yy = ay - Math.round(slope * (i - Math.round(len / 2)) * 0.8);
+        fRect(xx, yy, 1, 2, i < 2 ? '#8fb2cc' : '#e8f2fa');          /* silver flank */
+        fRect(xx, yy - 1, 1, 1, i < 2 ? '#6f93b0' : '#b9d3e6');      /* blue-grey back */
+        fRect(xx, yy + 1, 1, 1, i > 1 && i < len - 1 ? '#ffffff' : '#cfe2ef'); /* white belly */
+        if (i === Math.round(len * 0.45)) fRect(xx, yy - 2, 1, 1, '#7c9fbd');  /* dorsal fin */
+      }
+      /* forked tail + eye + pectoral glint */
+      var tx = ax - dir * (Math.round(len / 2) + 1), ty = ay + Math.round(slope * (Math.round(len / 2) + 1) * 0.8);
+      fRect(tx, ty - 1, 1, 1, '#8fb2cc');
+      fRect(tx, ty + 1, 1, 1, '#8fb2cc');
+      fRect(tx - dir, ty, 1, 1, '#b9d3e6');
+      var hx = ax + dir * (Math.round(len / 2) - 1), hy2 = ay - Math.round(slope * (Math.round(len / 2) - 1) * 0.8);
+      fRect(hx, hy2, 1, 1, '#ffffff');
+      fRect(hx - dir, hy2 + 1, 1, 1, '#4a657c');                      /* eye */
+      fRect(ax - dir, ay + Math.round(slope) + 1, 1, 1, '#7c9fbd');   /* pectoral fin */
     }
 
-    /* ---------- pixel penguins (procedural dot sprites) ---------- */
-    function pxPenguin(p, t, pal) {
-      if (p.state === 'fly') { pxFlyingPenguin(p, t, pal); return; }
-      if (p.state === 'dive' || p.state === 'swim') { pxSwimPenguin(p, t, pal); return; }
+    /* ---------- penguins: 2× detailed sprites (walk / eat / hunt / dance / content / pause + blizzard huddle) ---------- */
+    function fxPenguin(p, t, pal) {
+      if (p.state === 'fly') { fxFlyingPenguin(p, t, pal); return; }
+      if (p.state === 'dive' || p.state === 'swim') { fxSwimPenguin(p, t, pal); return; }
       var pg = pal.pg, st = p.state;
-      var bob = 0, leg = 0, headDrop = 0;
-      var ax = Math.round(p.x / W * pixW), ay = Math.round(p.y / H * pixH);
-      var h = Math.max(6, Math.round(p.size * 1.06 / H * pixH));
-      var w = Math.max(4, Math.round(h * 0.64));
+      var storm = (weather === 'blizzard');
+      var cx = Math.round(p.x / W * fw), gy = Math.round(p.y / H * fh);
+      var h = Math.max(12, Math.round(p.size * 1.06 / H * fh));
+      var hw = Math.max(3, Math.round(h * 0.30));
       var dir = p.dir >= 0 ? 1 : -1;
-      if (st === 'walk') { leg = (Math.floor(t * 5 + p.phase) & 1); bob = leg; }
-      else if (st === 'eat') { headDrop = 1 + (Math.floor(p.stateT * 9) & 1); }
-      else if (st === 'hunt') { headDrop = 1; }
-      else if (st === 'dance') { bob = Math.abs(Math.sin(t * 6.2 + p.phase)) > 0.45 ? 2 : 0; }
-      var bodyH = Math.max(3, Math.round(h * 0.62));
-      var headH = Math.max(2, h - bodyH);
-      var fl = Math.round(w * 0.5) + (st === 'dance' ? 1 : 0);
-      /* ground shadow */
-      pctx.globalAlpha = 0.32; pctx.fillStyle = '#0a1424';
-      pctx.fillRect(ax - fl - 1, ay, fl * 2 + 3, 1);
-      pctx.globalAlpha = 1;
-      var baseY = ay - 1 - bob;
-      /* feet */
-      if (st !== 'dance') {
-        pctx.fillStyle = pg.feet;
-        var f1 = leg ? 1 : 0, f2 = leg ? 0 : 1;
-        pctx.fillRect(ax + dir * (f1 + 1), baseY, 1, 1);
-        pctx.fillRect(ax - dir * (f2 + 2), baseY, 1, 1);
+      var bob = 0, leg = 0, peck = 0, hop = 0, flap = 0, happy = false;
+      if (st === 'walk') { leg = Math.floor(t * 5.2 + p.phase) & 1; bob = Math.abs(Math.sin(t * 5.2 + p.phase)) > 0.55 ? 1 : 0; }
+      else if (st === 'eat') { peck = 1 + (Math.floor(p.stateT * 9) & 1); }
+      else if (st === 'hunt') { peck = 2; }
+      else if (st === 'dance') { hop = Math.abs(Math.sin(t * 6.2 + p.phase)) > 0.3 ? 2 : 0; flap = Math.sin(t * 6.2 + p.phase) > 0 ? 1 : -1; }
+      else if (st === 'content') { happy = true; }
+      else if (st === 'pause' && p.look === 'sky') { peck = -1; }
+      else if (st === 'pause' && p.look === 'water') { peck = 1; }
+      /* blizzard: hunch down against the gale, shiver by one sub-tile, flippers tucked, snow on head */
+      var shiver = 0, snowCap = false;
+      if (storm) {
+        shiver = (Math.floor(t * 15 + p.phase * 2.3) & 1) ? 1 : -1;
+        cx += shiver;
+        bob = 0; hop = 0; flap = 0; leg = 0;
+        happy = false;
+        peck = 1 + ((Math.floor(t * 4.2 + p.phase) & 1) ? 1 : 0);   /* head pulled down into the shoulders */
+        snowCap = true;
       }
-      /* body rows (ly = 1..bodyH above baseY) */
-      for (var ly = 1; ly <= bodyH; ly++) {
-        var v = (ly - 1) / Math.max(1, bodyH - 1);
-        var bw = Math.round(fl * (0.72 + 0.28 * Math.sin(Math.min(1, v * 1.05 + 0.12) * Math.PI)));
-        if (bw < 1) bw = 1;
-        var yy = baseY - ly;
-        pctx.fillStyle = pg.body;
-        pctx.fillRect(ax - bw, yy, bw * 2 + 1, 1);
-        if (ly >= 2 && ly <= bodyH - 1) {
-          pctx.fillStyle = (ly === 2) ? pg.belly2 : pg.belly;
-          pctx.fillRect(ax - bw + 1, yy, Math.max(1, bw * 2 - 1), 1);
+      var bodyH = Math.max(6, Math.round(h * (storm ? 0.58 : 0.60)));
+      var headH = Math.max(4, h - bodyH);
+      var baseY = gy - 1 - bob - hop;
+      var i, r, bw, y;
+      /* ground shadow */
+      fRect(cx - hw - 1, gy, hw * 2 + 3, 1, 'rgba(8,18,32,.34)');
+      fRect(cx - hw + 1, gy + 1, hw * 2 - 1, 1, 'rgba(8,18,32,.18)');
+      /* feet */
+      if (storm) {
+        fRect(cx - hw, gy - 1, 2, 1, pg.feet);
+        fRect(cx + hw - 1, gy - 1, 2, 1, pg.feet);
+      } else if (st !== 'dance' || hop === 0) {
+        var f1x = cx + dir * (leg ? 2 : 1), f2x = cx - dir * (leg ? 1 : 2);
+        fRect(f1x, gy - 1, 2, 1, pg.feet);
+        fRect(f2x, gy - 1, 2, 1, st === 'walk' && leg ? '#b96f33' : pg.feet);
+      } else {
+        fRect(cx - hw - 1, gy - 1, 2, 1, pg.feet);
+        fRect(cx + hw, gy - 1, 2, 1, pg.feet);
+      }
+      /* tail */
+      fRect(cx - dir * (hw + 1), baseY - Math.max(1, Math.round(bodyH * 0.22)), 2, 1, pg.body2);
+      /* body rows bottom → top */
+      for (i = 0; i < bodyH; i++) {
+        r = i / Math.max(1, bodyH - 1);
+        bw = Math.max(2, Math.round(hw * (0.80 + 0.20 * Math.sin(Math.min(1, r * 1.05 + 0.14) * Math.PI))));
+        if (storm) bw = Math.max(bw, hw);                        /* hunched: rounder, wider shoulders */
+        y = baseY - i;
+        fRect(cx - bw, y, bw * 2 + 1, 1, pg.body);
+        if (i >= 1 && i <= bodyH - 2) {
+          var bl = Math.max(1, Math.round(bw * 1.28));
+          var bx0 = dir > 0 ? cx - Math.round(bw * 0.34) : cx - bl + Math.round(bw * 0.34);
+          fRect(bx0, y, Math.min(bw * 2 - 1, bl), 1, i === 1 ? pg.belly2 : pg.belly);
+          if (i === bodyH - 3) fRect(bx0 + (dir > 0 ? 1 : 0), y, Math.max(1, bl - 2), 1, '#fffdf6');
         }
       }
-      /* flipper on the back side */
-      var wing = (st === 'walk') ? leg : (st === 'dance' ? 1 : 0);
-      pctx.fillStyle = pg.body2;
-      pctx.fillRect(ax - dir * (fl + (wing ? 1 : 0)), baseY - Math.round(bodyH * 0.6), 1, Math.max(2, Math.round(bodyH * 0.38)));
-      /* head rows */
-      var hw2 = Math.max(1, Math.round(w * 0.36));
-      var headBase = baseY - bodyH;
-      for (var hh2 = 1; hh2 <= headH; hh2++) {
-        var hy2 = headBase - hh2 - headDrop;
-        pctx.fillStyle = pg.body;
-        pctx.fillRect(ax - hw2, hy2, hw2 * 2 + 1, 1);
+      /* back flipper: hangs at the back; tucked flat in the storm, raised when dancing */
+      var wingX = cx - dir * (hw + 1);
+      var wingTop = baseY - Math.round(bodyH * 0.78);
+      if (storm) {
+        fRect(wingX, wingTop + 1, 1, Math.max(2, Math.round(bodyH * 0.36)), pg.body2);   /* pressed tight to the body */
+      } else if (st === 'dance' && flap > 0) {
+        fRect(wingX - dir, wingTop - 2, 2, 3, pg.body2);
+        fRect(wingX - dir * 2, wingTop - 3, 1, 2, pg.body2);
+      } else if (st === 'dance' && flap < 0) {
+        fRect(wingX, wingTop + 1, 2, Math.round(bodyH * 0.5), pg.body2);
+      } else {
+        fRect(wingX, wingTop, 1, Math.max(2, Math.round(bodyH * 0.42)), pg.body2);
+        if (st === 'walk' && leg) fRect(wingX - dir, wingTop + 1, 1, 2, pg.body2);
+        if (st === 'eat') fRect(wingX - dir, wingTop, 1, 1, pg.body2);
       }
-      var headTop = headBase - headH - headDrop;
+      /* head rows (shifted down while pecking / looking at water; in the storm tucked toward the wind) */
+      var hdy = peck > 0 ? Math.min(peck, 2) : (peck < 0 ? -1 : 0);
+      var hdx = storm ? 1 : 0;
+      var hwH = Math.max(2, Math.round(hw * 0.80));
+      var headBase = baseY - bodyH + 1 + hdy;
+      for (i = 0; i < headH; i++) {
+        var hbw = i >= headH - 1 ? Math.max(2, hwH - 1) : hwH;
+        y = headBase - i;
+        fRect(cx + hdx - hbw, y, hbw * 2 + 1, 1, pg.body);
+      }
+      var headTop = headBase - headH + 1;
       /* species markings */
-      if (p.species === 3) {
-        pctx.fillStyle = pg.patch;
-        pctx.fillRect(ax - dir * hw2, headBase - 1, 1, 2);
-        pctx.fillRect(ax + dir * hw2, headBase - 1, 1, 2);
-      } else if (p.species === 0) {
-        pctx.fillStyle = pg.belly2;
-        pctx.fillRect(ax - dir + (dir > 0 ? 0 : 0), headTop, 2, 1);
+      if (p.species === 0 || p.emperor) {
+        fRect(cx + hdx - Math.round(hwH * 0.4), headTop, Math.max(2, Math.round(hwH * 0.9)), 1, p.emperor ? '#ffe9a8' : pg.belly);
+      }
+      if (p.emperor) {
+        fRect(cx + hdx - dir * (hwH - 1), headBase - 1, 2, 2, '#ffb43c');
+        fRect(cx + hdx - dir * hwH, headBase, 1, 1, '#ffd35c');
       } else if (p.species === 2) {
-        pctx.fillStyle = pg.eye;
-        pctx.fillRect(ax + dir * (hw2 - 1), headTop + 1, 2, 1);
-        pctx.fillStyle = pg.body;
-        pctx.fillRect(ax + dir * (hw2 - 1), headTop + 2, 2, 1);
+        fRect(cx + hdx + dir * (hwH - 2) - (dir > 0 ? 0 : 1), headBase - 1, 3, 2, pg.belly);
+        fRect(cx + hdx - hwH + 1, headBase, hwH * 2 - 1, 1, pg.body);
       }
-      /* eye */
-      pctx.fillStyle = pg.eye;
-      pctx.fillRect(ax + dir * (hw2 - 1), headTop + 1, 1, 1);
+      /* cheek patch */
+      var cheekX = dir > 0 ? cx + hdx + hwH - 2 : cx + hdx - hwH;
+      fRect(cheekX, headBase - 2, 2, 2, pg.belly);
+      /* eye: 2×2 white + dark pupil, placed just behind the beak; storm: squinting dash; content: happy closed eye */
+      var ex = dir > 0 ? cx + hdx + hwH - 3 : cx + hdx - hwH + 2;
+      var ey = headBase - headH + 2;
+      if (storm) {
+        fRect(ex, ey + 1, 2, 1, pg.eye);                          /* squeezed-shut eye: just a white dash */
+      } else {
+        if (p.species === 1) fRect(ex - 1, ey, 4, 3, pg.belly);   /* adelie: wide white eye patch */
+        fRect(ex, ey, 2, 2, pg.eye);
+        if (happy) { fRect(ex, ey + 1, 2, 1, pg.body); }
+        else fRect(dir > 0 ? ex + 1 : ex, ey + 1, 1, 1, pg.body);
+        if (st === 'content') fRect(cheekX + (dir > 0 ? 0 : 1), headBase - 1, 1, 1, 'rgba(255,150,150,.75)');
+      }
       /* beak */
-      pctx.fillStyle = pg.beak;
-      pctx.fillRect(ax + dir * (hw2 + 1), headTop + 1 + (st === 'eat' ? 1 : 0), 1 + (p.species === 3 ? 1 : 0), 1);
-      if (p.species === 3) pctx.fillRect(ax + dir * (hw2 + 1), headTop + 2, 1, 1);
-      /* pet scarf */
+      var bkw = p.species === 3 || p.emperor ? 3 : 2;
+      var bkx = dir > 0 ? cx + hdx + hwH - 1 : cx + hdx - hwH - bkw + 2;
+      var bky = headBase - 2 + (peck > 0 ? 1 : 0) + (storm ? 1 : 0);
+      fRect(bkx, bky, bkw, 1, pg.beak);
+      fRect(bkx + (dir > 0 ? 0 : 1), bky + 1, Math.max(1, bkw - 1), 1, '#c9762f');
+      if (p.emperor) fRect(bkx, bky, bkw - 1, 1, '#ffc35c');
+      /* freezing breath puff in the gale */
+      if (storm) {
+        var bp = ((t * 0.6 + p.phase * 0.37) % 1 + 1) % 1;
+        if (bp < 0.4) {
+          var bpx = cx + hdx + dir * (hwH + 2) - Math.round(bp * 14), bpy = bky - 1 - Math.round(bp * 8);
+          fRect(bpx, bpy, bp < 0.2 ? 2 : 1, 1, '#eef7ff', 0.55 * (1 - bp / 0.4));
+          fRect(bpx - 1, bpy - 1, 1, 1, '#eef7ff', 0.35 * (1 - bp / 0.4));
+        }
+      }
+      /* snow dusted on the head and shoulder while the storm blows */
+      if (snowCap) {
+        fRect(cx + hdx - Math.round(hwH * 0.5), headTop - 1, Math.max(2, Math.round(hwH * 0.9)), 1, '#ffffff', 0.95);
+        fRect(cx + hdx + (dir > 0 ? -hwH : hwH - 1), headTop - 2, 1, 1, '#eaf6ff', 0.9);
+        fRect(cx - dir * (hw - 1), baseY - bodyH + 1, 2, 1, '#ffffff', 0.85);
+        fRect(cx - dir * (hw - 2), baseY - bodyH, 1, 1, '#eaf6ff', 0.8);
+      }
+      /* pet scarf: striped band at the neck + trailing end */
       if (p.pet) {
-        pctx.fillStyle = '#d8433a';
-        pctx.fillRect(ax - Math.round(fl * 0.7), headBase - 1, Math.round(fl * 1.4) + 1, 1);
-        pctx.fillRect(ax - dir * (fl + 1), headBase, 1, 2 + (wing ? 1 : 0));
+        var scY = headBase - 1;
+        for (i = -hwH; i <= hwH; i++) fRect(cx + hdx + i, scY, 1, 2, (i + 4) % 3 === 0 ? '#fff0dc' : '#d8433a');
+        fRect(cx + hdx - dir * (hwH + 1), scY + 1, 1, 3, '#d8433a');
+        fRect(cx + hdx - dir * (hwH + 1), scY + 3, 1, 1, '#fff0dc');
       }
     }
-    function pxFlyingPenguin(p, t, pal) {
+
+    function fxFlyingPenguin(p, t, pal) {
       var pg = pal.pg;
-      var ax = Math.round(p.x / W * pixW), ay = Math.round(p.y / H * pixH);
-      var h = Math.max(5, Math.round(p.size * 1.06 / H * pixH));
-      var len = Math.round(h * 0.9), dir = p.dir >= 0 ? 1 : -1;
-      var flap = (Math.floor(t * 9 + p.phase) & 1) ? 1 : 0;
-      pctx.fillStyle = pg.body;
-      pctx.fillRect(ax - Math.round(len / 2), ay, len, 3);
-      pctx.fillStyle = pg.belly; pctx.fillRect(ax - Math.round(len / 2) + 1, ay + 2, len - 2, 1);
-      pctx.fillStyle = pg.body; pctx.fillRect(ax + dir * Math.round(len / 2) - (dir > 0 ? 0 : 2), ay - 1, 3, 3);
-      pctx.fillStyle = pg.beak; pctx.fillRect(ax + dir * (Math.round(len / 2) + 3) - (dir > 0 ? 0 : 1), ay, 2, 1);
-      pctx.fillStyle = pg.body;
-      pctx.fillRect(ax - 1, ay - 2 - flap, 2, 2 + flap);
-      pctx.fillRect(ax - 1, ay + 3, 2, 2 - flap);
-      pctx.fillStyle = pg.eye; pctx.fillRect(ax + dir * (Math.round(len / 2) - 1) - (dir < 0 ? 2 : 0), ay, 1, 1);
+      var cx = Math.round(p.x / W * fw), cy = Math.round(p.y / H * fh);
+      var h = Math.max(10, Math.round(p.size * 1.06 / H * fh));
+      var len = Math.round(h * 0.95), dir = p.dir >= 0 ? 1 : -1;
+      var flap = Math.sin(t * 16 + p.phase);
+      var half = Math.round(len / 2);
+      /* faint slipstream dashes behind */
+      fRect(cx - dir * (half + 4), cy + 1, Math.round(len * 0.35), 1, '#dff0ff', 0.35);
+      fRect(cx - dir * (half + 2), cy - 2, Math.round(len * 0.25), 1, '#dff0ff', 0.25);
+      /* tail + orange feet tucked under */
+      fRect(cx - dir * (half + 1), cy, 2, 2, pg.body);
+      fRect(cx - dir * (half - 1), cy + 2, 2, 1, pg.feet);
+      /* body: dark back, white belly */
+      fRect(cx - half, cy - 1, len, 1, pg.body);
+      fRect(cx - half + 1, cy, len - 1, 1, pg.body);
+      fRect(cx - half + 1, cy + 1, len - 2, 1, pg.body);
+      fRect(cx - (dir > 0 ? Math.round(len * 0.30) : Math.round(len * 0.44)), cy + 1, Math.round(len * 0.42), 1, pg.belly);
+      /* head */
+      var hx = cx + dir * (half - 1);
+      fRect(hx - (dir > 0 ? 0 : 2), cy - 3, 3, 3, pg.body);
+      fRect(hx + (dir > 0 ? 1 : -1), cy - 1, 2, 2, pg.belly);
+      fRect(hx + (dir > 0 ? 1 : -2), cy - 2, 1, 1, pg.eye);
+      fRect(hx + dir * 2 - (dir > 0 ? 0 : 2), cy - 2, 2, 1, pg.beak);
+      /* flapping wings: 2 fine px thick */
+      var wUp = Math.round(flap * 3);
+      var wx = cx - Math.round(len * 0.08);
+      if (wUp >= 0) {
+        fRect(wx, cy - 1 - wUp, 2, wUp + 1, pg.body2);
+        fRect(wx - 1, cy - 2 - wUp, 1, 2, pg.body2);
+        fRect(wx, cy + 2, 2, Math.max(1, 2 - Math.floor(wUp / 2)), pg.body2);
+      } else {
+        fRect(wx, cy + 2, 2, -wUp + 1, pg.body2);
+        fRect(wx - 1, cy + 1 - wUp, 1, 2, pg.body2);
+        fRect(wx, cy - 2, 2, Math.max(1, 2 + wUp), pg.body2);
+      }
     }
-    function pxSwimPenguin(p, t, pal) {
+
+    function fxSwimPenguin(p, t, pal) {
       var pg = pal.pg;
-      var ax = Math.round(p.x / W * pixW), ay = Math.round(p.y / H * pixH);
-      var h = Math.max(4, Math.round(p.size * 1.06 / H * pixH));
-      var len = Math.round(h * 0.55), dir = p.dir >= 0 ? 1 : -1;
-      pctx.fillStyle = 'rgba(232,246,255,.55)';
-      pctx.fillRect(ax - Math.round(len), ay + 1, len * 2, 1);
-      pctx.fillStyle = pg.body; pctx.fillRect(ax - Math.round(len / 2), ay - 1, len, 2);
-      pctx.fillStyle = pg.belly; pctx.fillRect(ax - Math.round(len / 2) + (dir > 0 ? 1 : 0), ay, len - 1, 1);
-      pctx.fillStyle = pg.beak; pctx.fillRect(ax + dir * (Math.round(len / 2) + 1) - (dir > 0 ? 0 : 1), ay - 1, 1, 1);
+      var cx = Math.round(p.x / W * fw), cy = Math.round(p.y / H * fh);
+      var s = Math.max(13, Math.round(p.size * 1.06 / H * fh * 1.05));
+      var dir = p.dir >= 0 ? 1 : -1;
+      var half = Math.round(s / 2);
+      var i, u, arch;
+      /* mirror-safe forward-space rect: k = pixels ahead of body centre, growing toward the head */
+      function fd(k, y, w, h, col, a) {
+        fRect(dir > 0 ? cx + k : cx - (k + w), y, w, h, col, a);
+      }
+      var foA = 0.55 + 0.3 * Math.sin(t * 6 + p.phase);
+      /* wake foam behind the tail + bow ripple ahead */
+      fRect(dir > 0 ? cx - half - 7 : cx + half - 3, cy + 2, Math.max(5, Math.round(s * 0.5)), 1, '#eaf6ff', foA);
+      fRect(cx - Math.round(s * 0.4), cy + 3, Math.round(s * 0.8), 1, '#cfe6f7', foA * 0.6);
+      fd(half + 1, cy + 2, 4, 1, '#ffffff', foA);
+      fd(half + 3, cy + 1, 2, 1, '#eaf6ff', foA * 0.8);
+      /* tail flipper at the waterline */
+      fd(-half - 2, cy - 2, 3, 2, pg.body2);
+      /* sleek black back arcing out of the water (tail → shoulders) with a cool rim light */
+      for (i = 0; i <= s - 5; i++) {
+        u = i / Math.max(1, s - 5);
+        arch = Math.round(Math.pow(Math.sin(u * Math.PI), 0.8) * 2.2) + 1;
+        fd(i - half, cy - arch - 1, 1, 2, pg.body);
+        if (i > 1 && i < s - 7) {
+          fd(i - half, cy - arch - 1, 1, 1, '#8fd0ea', 0.55);                         /* rim light on the back */
+          fd(i - half, cy + 1, 1, 1, '#eaf6ff', foA * 0.75);                          /* foam hugging the waterline */
+        }
+        if (i > 2 && i < s - 8) {
+          fd(i - half, cy, 1, 1, pg.belly);                                           /* white flank at the waterline */
+          fd(i - half, cy - 1, 1, 1, pg.body2);
+        }
+      }
+      /* little flipper tucked at the waterline */
+      fd(-2, cy, 2, 2, pg.body2);
+      /* head lifted out of the water: crown, white cheek, eye, orange beak */
+      fd(half - 4, cy - 7, 5, 4, pg.body);
+      fd(half - 1, cy - 5, 2, 2, pg.belly);
+      fd(half - 3, cy - 6, 2, 1, pg.eye);
+      fd(half - 2, cy - 6, 1, 1, pg.body);
+      fd(half + 1, cy - 5, 2, 1, pg.beak);
+      fd(half + 1, cy - 4, 1, 1, '#c9762f');
+      /* dive splash plume */
+      if (p.state === 'dive') {
+        var k = Math.min(1, p.stateT / Math.max(0.01, p.dur));
+        var pa = (1 - k) * 0.9;
+        fRect(cx - 2, cy - 9 - Math.round(k * 5), 1, 3, '#ffffff', pa);
+        fRect(cx + 1, cy - 8 - Math.round(k * 6), 1, 2, '#e8f6ff', pa * 0.8);
+        fRect(cx - 5, cy - 6 - Math.round(k * 4), 1, 2, '#ffffff', pa * 0.7);
+        fRect(cx + 4, cy - 5 - Math.round(k * 5), 1, 1, '#ffffff', pa * 0.7);
+      }
     }
 
     function pxWeather(t, pal) {
+      /* calm: sparse quiet specks on the base tiles. snow + blizzard are painted at
+         half-tile resolution on the fine layer (fxSnow / fxBlizzard + pxBlizzardVeil). */
+      if (weather !== 'calm') return;
       var n = Math.ceil(activeFlakeCount() * 0.17), i, f, ax, ay;
       pctx.save();
-      if (weather === 'blizzard') { pctx.fillStyle = 'rgba(148,176,204,.10)'; pctx.fillRect(0, 0, pixW, pixH); }
       for (i = 0; i < n; i++) {
         f = flakes[i * 4 % flakes.length];
         ax = Math.floor(f.x / W * pixW); ay = Math.floor(f.y / H * pixH);
         if (ax < 0 || ax >= pixW || ay < 0 || ay >= pixH) continue;
-        if (weather === 'calm') {
-          pctx.globalAlpha = 0.18 + 0.3 * Math.abs(Math.sin(t * 0.8 + f.ph)); pctx.fillStyle = '#eaf4ff'; pctx.fillRect(ax, ay, 1, 1);
-        } else if (weather === 'snow') {
-          pctx.globalAlpha = 0.32 + 0.42 * f.z; pctx.fillStyle = i % 4 === 0 ? '#dff0ff' : '#ffffff';
-          pctx.fillRect(ax, ay, 1, 1);
-          if (f.z > 0.93) pctx.fillRect(ax, ay + 1, 1, 1);
-        } else {
-          pctx.globalAlpha = 0.26 + 0.4 * f.z; pctx.fillStyle = '#e4f2ff';
-          pctx.fillRect(ax, ay, 2, 1);
-          pctx.fillRect(ax - 1, ay - 1, 1, 1);
-        }
+        pctx.globalAlpha = 0.18 + 0.3 * Math.abs(Math.sin(t * 0.8 + f.ph)); pctx.fillStyle = '#eaf4ff'; pctx.fillRect(ax, ay, 1, 1);
       }
       pctx.restore();
       pctx.globalAlpha = 1;
     }
-    /* ---------- pixel sill cup (ramen / cocoa / hot bar) + POV eating ---------- */
-    function pxCupGeom() {
+    /* ---------- sill products: ramen / hot bar / hot cocoa at 2× detail ---------- */
+    function fxCupGeom() {
       var sillH2 = clamp(H * 0.075, 24, 58);
       var lift2 = W <= 760 ? clamp(H * 0.12, 76, 112) : 0;
       var sillTopCss = H - sillH2 - lift2;
@@ -3921,128 +4249,169 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
       var cxCss = clamp(visW() * 0.86, cwCss * 0.75 + 8, visW() - cwCss * 0.75 - 8);
       var baseCss = sillTopCss + 4, rimCss = baseCss - chCss;
       return {
-        cxA: Math.round(cxCss / W * pixW),
-        baseA: Math.round(baseCss / H * pixH),
-        cwA: Math.max(6, Math.round(cwCss / W * pixW)),
-        chA: Math.max(7, Math.round(chCss / H * pixH)),
+        cxA: Math.round(cxCss / W * fw),
+        baseA: Math.round(baseCss / H * fh),
+        cwA: Math.max(12, Math.round(cwCss / W * fw)),
+        chA: Math.max(14, Math.round(chCss / H * fh)),
         cxCss: cxCss, rimCss: rimCss, cwCss: cwCss, chCss: chCss
       };
     }
-    function pxSteam(t, cx, rimY, cw, ch, boost) {
-      var rise = Math.min(46, Math.max(14, Math.round(pixH * 0.24))) * (boost || 1);
+    function fxSteam(t, cx, rimY, cw, ch, boost) {
+      var rise = Math.min(64, Math.max(22, Math.round(fh * 0.28))) * (boost || 1);
       for (var i = 0; i < 9; i++) {
-        var age = ((t * (0.16 + (i % 3) * 0.03) + i * 0.37) % 1 + 1) % 1;
+        var age = ((t * (0.19 + (i % 3) * 0.045) + i * 0.37) % 1 + 1) % 1;
         var yy = rimY - 2 - Math.round(age * rise);
         if (yy < 1) continue;
-        var xx = cx + Math.round((i - 4) * cw * 0.11 + Math.sin(age * 5.5 + i * 1.7 + t * 0.22) * 2);
-        if (xx < 1 || xx >= pixW - 1) continue;
-        pctx.globalAlpha = Math.min(0.8, Math.pow(Math.sin(Math.PI * age), 1.2) * 0.5 * (boost || 1));
-        pctx.fillStyle = '#fff4e6';
-        var sz = age > 0.45 ? 2 : 1;
-        pctx.fillRect(xx, yy, sz, sz);
+        var sway = Math.sin(age * 5.2 + i * 1.7 + t * 0.6) * (1.5 + age * 2.5);
+        var xx = cx + Math.round((i - 4) * cw * 0.13 + sway);
+        if (xx < 1 || xx >= fw - 2) continue;
+        var a = Math.min(0.75, Math.pow(Math.sin(Math.PI * age), 1.15) * 0.55 * (boost || 1));
+        var sz = age > 0.55 ? 2 : 1;
+        fRect(xx, yy, sz, sz, '#b4c6d6', a * 0.55);
+        fRect(xx, yy, sz, 1, '#fff9ef', Math.min(1, a));
+        if (sz > 1) fRect(xx, yy + 1, 1, 1, '#fff9ef', a * 0.8);
+        if (age > 0.35 && age < 0.7) fRect(xx - 1, yy + 1, 1, 1, '#b4c6d6', a * 0.45);
       }
-      pctx.globalAlpha = 1;
     }
-    function pxRamen(cx, baseY, cw, ch, t, pal, eatK) {
+    function fxRamen(cx, baseY, cw, ch, t, pal, eatK) {
       var rimY = baseY - ch;
-      var topW = cw, botW = Math.max(3, Math.round(cw * 0.76));
-      var i, w, x;
-      /* chopsticks leaning behind the rim */
+      var topW = cw, botW = Math.max(5, Math.round(cw * 0.74));
+      var i, w, x, y;
+      /* chopsticks leaning out of the cup behind the rim */
       var sway = eatK > 0.1 ? Math.round(Math.sin(t * 1.05) * 1) : 0;
-      var tipX = cx + Math.round(topW * 0.08) + sway, tipY = rimY - 1;
-      var len = Math.round(ch * 0.86);
-      for (var s = 0; s < len; s++) {
-        var sx = tipX + Math.round(s * 0.24), sy = tipY - s;
-        if (sy >= 0 && sx >= 0 && sx < pixW - 1) {
-          pctx.fillStyle = '#d7a66f'; pctx.fillRect(sx, sy, 1, 1);
-          pctx.fillStyle = '#c48f59'; pctx.fillRect(sx + 1, sy, 1, 1);
+      var stickLen = Math.round(ch * 0.95);
+      var s1x = cx + Math.round(topW * 0.10) + sway, s1y = rimY + 1;
+      for (i = 0; i < stickLen; i++) {
+        var px1 = s1x + Math.round(i * 0.32), py1 = s1y - i;
+        if (py1 >= 0 && px1 >= 0 && px1 < fw - 2) {
+          fRect(px1, py1, 1, 1, i > stickLen - 3 ? '#f0c894' : '#d9a970');
+          fRect(px1 + 1, py1, 1, 1, i > stickLen - 3 ? '#d9a970' : '#bf8a54');
         }
       }
-      /* cup body rows (dark outline tiles so the cup reads on bright snow) */
+      var s2x = s1x + 3, s2y = rimY + 1;
+      for (i = 0; i < stickLen - 2; i++) {
+        var px2 = s2x + Math.round(i * 0.32), py2 = s2y - i;
+        if (py2 >= 0 && px2 >= 0 && px2 < fw - 2) fRect(px2, py2, 1, 1, i > stickLen - 5 ? '#e8bd88' : '#cf9a62');
+      }
+      /* cup body rows (dark outline so the cup reads on bright snow) */
       for (i = 0; i < ch; i++) {
         var k = i / Math.max(1, ch - 1);
         w = Math.round(topW + (botW - topW) * k);
         x = cx - Math.floor(w / 2);
-        pctx.fillStyle = 'rgba(46,28,14,.62)'; pctx.fillRect(x - 1, rimY + i, 1, 1); pctx.fillRect(x + w, rimY + i, 1, 1);
-        pctx.fillStyle = '#efd2b0'; pctx.fillRect(x, rimY + i, w, 1);
-        pctx.fillStyle = '#fff3e2'; pctx.fillRect(x, rimY + i, Math.max(1, Math.round(w * 0.24)), 1);
-        pctx.fillStyle = '#c9a580'; pctx.fillRect(x + Math.round(w * 0.58), rimY + i, Math.max(1, w - Math.round(w * 0.58)), 1);
+        y = rimY + i;
+        fRect(x - 1, y, 1, 1, 'rgba(46,28,14,.72)');
+        fRect(x + w, y, 1, 1, 'rgba(46,28,14,.72)');
+        fRect(x, y, w, 1, '#f0d4b2');
+        fRect(x, y, Math.max(1, Math.round(w * 0.26)), 1, '#fff5e6');
+        fRect(x + Math.round(w * 0.60), y, Math.max(1, w - Math.round(w * 0.60)), 1, '#cfa87f');
+        fRect(x + w - 1, y, 1, 1, '#b58d64');
       }
-      pctx.fillStyle = 'rgba(46,28,14,.62)'; pctx.fillRect(cx - Math.floor(botW / 2) - 1, rimY + ch, botW + 2, 1);
-      /* label band */
-      var bandH = Math.max(3, Math.round(ch * 0.34)), bandY = baseY - Math.round(ch * 0.52);
-      var kb = (bandY + bandH / 2 - rimY) / Math.max(1, ch);
-      var wB = Math.round(topW + (botW - topW) * kb), xB = cx - Math.floor(wB / 2);
-      pctx.fillStyle = '#c6541f'; pctx.fillRect(xB, bandY, wB, bandH);
-      pctx.fillStyle = '#ffe9d2';
-      pctx.fillRect(xB, bandY, wB, 1); pctx.fillRect(xB, bandY + bandH - 1, wB, 1);
-      for (var lx = xB + 2; lx < xB + wB - 2; lx += 3) pctx.fillRect(lx, bandY + Math.floor(bandH / 2), 2, 1);
-      /* rim + broth */
-      pctx.fillStyle = '#f8e2c8'; pctx.fillRect(cx - Math.floor(topW / 2) - 1, rimY - 1, topW + 2, 1);
-      pctx.fillStyle = '#a9521f'; pctx.fillRect(cx - Math.round(topW * 0.42), rimY, Math.round(topW * 0.84), 1);
-      pctx.fillStyle = 'rgba(255,200,130,.75)'; pctx.fillRect(cx - Math.round(topW * 0.2), rimY, Math.max(1, Math.round(topW * 0.22)), 1);
+      fRect(cx - Math.floor(botW / 2) - 1, rimY + ch, botW + 2, 1, 'rgba(46,28,14,.72)');
+      /* label band: deep red-orange with cream borders + white pixel lettering */
+      var bandY = rimY + Math.round(ch * 0.32), bandH = Math.round(ch * 0.44);
+      for (i = 0; i < bandH; i++) {
+        var kb = (bandY + i + 0.5 - rimY) / Math.max(1, ch);
+        var wB = Math.round(topW + (botW - topW) * kb), xB = cx - Math.floor(wB / 2);
+        var bc = i === 0 || i === bandH - 1 ? '#ffe4c6' : (i === 1 ? '#d9612a' : (i === bandH - 2 ? '#9c3f17' : '#c6541f'));
+        fRect(xB, bandY + i, wB, 1, bc);
+        if (i >= 2 && i <= bandH - 3) fRect(xB + wB - Math.max(1, Math.round(wB * 0.2)), bandY + i, Math.max(1, Math.round(wB * 0.2)), 1, '#a8431a');
+      }
+      var tx = cx - Math.round(topW * 0.34), ty = bandY + Math.max(2, Math.floor(bandH * 0.26));
+      var marks = [1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1];
+      for (i = 0; i < marks.length; i++) if (marks[i]) fRect(tx + i, ty, 1, 1, '#fff4e2');
+      fRect(tx + 1, ty + 2, 4, 1, '#ffe9c8');
+      fRect(tx + 7, ty + 2, 3, 1, '#ffd35c');
+      /* rim + broth + green onion fleck */
+      fRect(cx - Math.floor(topW / 2) - 1, rimY - 1, topW + 2, 1, '#fbe7cf');
+      fRect(cx - Math.floor(topW / 2) - 1, rimY, topW + 2, 1, 'rgba(46,28,14,.72)');
+      fRect(cx - Math.floor(topW / 2), rimY + 1, topW, 1, '#c9611f');
+      fRect(cx - Math.round(topW * 0.36), rimY + 1, Math.round(topW * 0.30), 1, '#ffb463');
+      fRect(cx + Math.round(topW * 0.18), rimY + 1, Math.max(1, Math.round(topW * 0.14)), 1, '#ffd48a');
+      fRect(cx + Math.round(topW * 0.02), rimY + 1, 1, 1, '#7cc45a');
+      fRect(cx - Math.round(topW * 0.28), rimY - 2, 1, 1, '#fbe7cf');
+      fRect(cx + Math.round(topW * 0.22), rimY - 2, 1, 1, '#fbe7cf');
       if (boil || tasteItem) {
-        pctx.fillStyle = '#ffd9a0';
         for (var bi = 0; bi < 3; bi++) {
           var ph = ((t * 0.75 + bi * 0.37) % 1 + 1) % 1;
-          if (ph < 0.75) pctx.fillRect(cx - Math.round(topW * 0.3) + bi * Math.round(topW * 0.28), rimY - 1 - Math.round(ph * ch * 0.22), 1, 1);
+          if (ph < 0.7) fRect(cx - Math.round(topW * 0.28) + bi * Math.round(topW * 0.28), rimY - 2 - Math.round(ph * ch * 0.3), 1, 1, '#ffe2b0', 0.85);
         }
       }
     }
-    function pxMug(cx, baseY, cw, ch, t, pal) {
-      var w = Math.max(5, Math.round(cw * 0.84)), h = Math.max(5, Math.round(ch * 0.82));
+    function fxMug(cx, baseY, cw, ch, t, pal) {
+      var w = Math.max(8, Math.round(cw * 0.84)), h = Math.max(10, Math.round(ch * 0.82));
       var topY = baseY - h, x = cx - Math.floor(w / 2), i;
       /* handle */
-      pctx.fillStyle = '#e8cba9';
-      pctx.fillRect(x + w, topY + 2, 1, Math.max(1, h - 4));
-      pctx.fillRect(x + w + 1, topY + 2, 1, 1); pctx.fillRect(x + w + 1, baseY - 3, 1, 1);
-      /* body with dark outline tiles */
+      fRect(x + w + 1, topY + 3, 1, Math.max(2, h - 6), '#d9b992');
+      fRect(x + w, topY + 2, 2, 1, '#e8cba9');
+      fRect(x + w, topY + h - 2, 2, 1, '#e8cba9');
+      /* body */
       for (i = 0; i < h; i++) {
-        pctx.fillStyle = 'rgba(46,28,14,.62)'; pctx.fillRect(x - 1, topY + i, 1, 1); pctx.fillRect(x + w, topY + i, 1, 1);
-        pctx.fillStyle = '#e8ccaa'; pctx.fillRect(x, topY + i, w, 1);
-        pctx.fillStyle = '#fff2e0'; pctx.fillRect(x, topY + i, Math.max(1, Math.round(w * 0.24)), 1);
-        pctx.fillStyle = '#c19a76'; pctx.fillRect(x + Math.round(w * 0.6), topY + i, Math.max(1, w - Math.round(w * 0.6)), 1);
+        fRect(x - 1, topY + i, 1, 1, 'rgba(46,28,14,.72)');
+        fRect(x + w, topY + i, 1, 1, 'rgba(46,28,14,.72)');
+        fRect(x, topY + i, w, 1, '#efd7b8');
+        fRect(x, topY + i, Math.max(1, Math.round(w * 0.24)), 1, '#fff7ea');
+        fRect(x + Math.round(w * 0.62), topY + i, Math.max(1, w - Math.round(w * 0.62)), 1, '#c8a37e');
+        fRect(x + w - 1, topY + i, 1, 1, '#ad8862');
       }
-      pctx.fillStyle = 'rgba(46,28,14,.62)'; pctx.fillRect(x - 1, baseY, w + 2, 1);
-      /* band */
-      var bY = topY + Math.round(h * 0.46), bH = Math.max(2, Math.round(h * 0.22));
-      pctx.fillStyle = '#c6541f'; pctx.fillRect(x, bY, w, bH);
-      pctx.fillStyle = '#ffe9d2';
-      for (var lx = x + 2; lx < x + w - 2; lx += 3) pctx.fillRect(lx, bY + Math.floor(bH / 2), 2, 1);
-      /* rim + cocoa + marshmallows */
-      pctx.fillStyle = '#f7e3cb'; pctx.fillRect(x, topY - 1, w, 1);
-      pctx.fillStyle = '#5c3218'; pctx.fillRect(x + 1, topY, w - 2, 1);
-      pctx.fillStyle = '#fffdf8';
-      pctx.fillRect(x + Math.max(1, Math.round(w * 0.2)), topY - 1, Math.max(1, Math.round(w * 0.16)), 1);
-      pctx.fillRect(x + Math.round(w * 0.58), topY - 1, Math.max(1, Math.round(w * 0.14)), 1);
+      fRect(x - 1, baseY, w + 2, 1, 'rgba(46,28,14,.72)');
+      /* cocoa band with cream trim + tiny snowflake mark */
+      var bY = topY + Math.round(h * 0.42), bH = Math.max(3, Math.round(h * 0.24));
+      fRect(x + 1, bY, w - 2, bH, '#c6541f');
+      fRect(x + 1, bY, w - 2, 1, '#ffe4c6');
+      fRect(x + 1, bY + bH - 1, w - 2, 1, '#8e3a15');
+      fRect(x + Math.round(w * 0.42), bY + 1, 1, Math.max(1, bH - 2), '#fff0dc');
+      fRect(x + Math.round(w * 0.42) - 1, bY + Math.floor(bH / 2), 3, 1, '#fff0dc');
+      /* rim + cocoa surface + marshmallows */
+      fRect(x, topY - 1, w, 1, '#fbe7cf');
+      fRect(x + 1, topY - 2, w - 2, 1, '#fbe7cf');
+      fRect(x + 1, topY, w - 2, 1, '#5c3218');
+      fRect(x + 1, topY + 1, w - 2, 1, '#7a4524');
+      fRect(x + Math.round(w * 0.18), topY, Math.max(1, Math.round(w * 0.18)), 1, '#fffdf8');
+      fRect(x + Math.round(w * 0.58), topY, Math.max(1, Math.round(w * 0.16)), 1, '#fffdf8');
+      fRect(x + Math.round(w * 0.40), topY - 1, 2, 1, '#fffdf8');
+      fRect(x + Math.round(w * 0.30), topY + 1, Math.round(w * 0.22), 1, '#a56a3e');
     }
-    function pxHotbar(cx, baseY, cw, ch, t, pal) {
-      var pw = Math.round(cw * 1.34);
-      pctx.fillStyle = '#f4efe6'; pctx.fillRect(cx - Math.round(pw / 2), baseY - 1, pw, 1);
-      pctx.fillStyle = '#d9d2c5'; pctx.fillRect(cx - Math.round(pw / 2) + 2, baseY, pw - 4, 1);
-      pctx.fillStyle = 'rgba(70,110,80,.8)';
-      pctx.fillRect(cx - Math.round(pw / 2) + 1, baseY - 1, 2, 1); pctx.fillRect(cx + Math.round(pw / 2) - 3, baseY - 1, 2, 1);
-      var bh = Math.max(4, Math.round(ch * 0.92 * (1 - serveP * 0.5)));
-      var bw = Math.max(4, Math.round(cw * 0.62));
+    function fxHotbar(cx, baseY, cw, ch, t, pal) {
+      /* paper tray */
+      var pw = Math.round(cw * 1.42), px0 = cx - Math.round(pw / 2);
+      fRect(px0, baseY - 2, pw, 1, '#fffaf0');
+      fRect(px0, baseY - 1, pw, 1, '#f6f1e8');
+      fRect(px0 + 1, baseY, pw - 2, 1, '#d9d2c5');
+      fRect(px0 + 2, baseY - 1, 2, 1, '#7cbc5e');
+      fRect(px0 + pw - 4, baseY - 1, 2, 1, '#7cbc5e');
+      /* skewer stick sticking out of the top */
+      var bh = Math.max(6, Math.round(ch * 0.92 * (1 - serveP * 0.5)));
+      var bw = Math.max(5, Math.round(cw * 0.66));
       var bx = cx, by = baseY - 2 - bh;
-      pctx.fillStyle = '#d7a66f';
-      for (var s = 0; s < Math.round(ch * 0.34); s++) pctx.fillRect(bx + Math.round(bw * 0.2) + s, by - s - 1, 1, 1);
+      var stLen = Math.round(ch * 0.42);
+      for (var s = 0; s < stLen; s++) {
+        var sx = bx + Math.round(bw * 0.30) + s, sy = by - 1 - s;
+        if (sy >= 0) fRect(sx, sy, 1, 1, s > stLen - 4 ? '#f2cfa0' : '#d7a66f');
+      }
+      /* fried fish-cake bar: golden, leaning slightly, crispy texture + zigzag sauces */
       for (var r = 0; r < bh; r++) {
         var k = r / Math.max(1, bh - 1);
-        var off = Math.round((1 - k) * bw * 0.5);
-        var w = Math.max(2, Math.round(bw * 0.62 + k * bw * 0.3));
+        var off = Math.round((1 - k) * bw * 0.42);
+        var w = Math.max(3, Math.round(bw * 0.60 + k * bw * 0.34));
         var xx = bx + off - Math.round(w / 2);
-        pctx.fillStyle = r === 0 ? '#e8a54e' : (r === bh - 1 ? '#a85e1c' : '#d98a33');
-        pctx.fillRect(xx, by + r, w, 1);
-        pctx.fillStyle = 'rgba(255,220,170,.4)'; pctx.fillRect(xx, by + r, Math.max(1, Math.round(w * 0.3)), 1);
-        if (r % 2 === 1) {
-          pctx.fillStyle = (r % 4 === 1) ? '#f2c230' : '#c62f22';
-          pctx.fillRect(xx + Math.round(w * 0.45), by + r, Math.max(1, Math.round(w * 0.3)), 1);
-        }
+        var yy = by + r;
+        var col = r === 0 ? '#f2b765' : (r === bh - 1 ? '#a85e1c' : '#d98a33');
+        fRect(xx, yy, w, 1, col);
+        fRect(xx, yy, Math.max(1, Math.round(w * 0.28)), 1, '#f6c57c');
+        fRect(xx + w - Math.max(1, Math.round(w * 0.16)), yy, Math.max(1, Math.round(w * 0.16)), 1, '#b86f22');
+        if (h2(r, 3, 201) > 0.62) fRect(xx + 1 + Math.floor(h2(r, 5, 203) * Math.max(1, w - 2)), yy, 1, 1, '#9e5c1e');
+        if (h2(r, 7, 205) > 0.74) fRect(xx + 1 + Math.floor(h2(r, 9, 207) * Math.max(1, w - 2)), yy, 1, 1, '#f8d791');
+        if (r % 3 === 1) fRect(xx + Math.round(w * (0.28 + (r % 2) * 0.16)), yy, Math.max(1, Math.round(w * 0.34)), 1, r % 2 ? '#e04a2a' : '#f4c930');
+        if (r % 6 === 2) fRect(xx + 1, yy, 1, 1, '#7cbc5e');
+      }
+      if (serveP > 0.05) {
+        var bites = Math.min(3, 1 + Math.floor(serveP * 3));
+        fRect(bx + Math.round(bw * 0.06), by, Math.min(bw - 2, bites * 2), 1, '#f7e3c2');
+        fRect(bx + Math.round(bw * 0.10), by + 1, Math.min(bw - 4, bites), 1, '#f7e3c2');
       }
     }
-    function pxCupScene(t, pal) {
-      var G = pxCupGeom();
+    function fxCupScene(t, pal) {
+      var G = fxCupGeom();
       var cx = G.cxA, baseY = G.baseA, cw = G.cwA, ch = G.chA;
       var rimY = baseY - ch;
       var eatK = 0;
@@ -4054,41 +4423,215 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
         eatK = up * up * (3 - 2 * up);
       }
       var sc = 1 + eatK * 1.9;
-      var cx2 = cx + Math.round((pixW * 0.5 - cx) * eatK);
-      var base2 = baseY + Math.round((pixH * 0.97 - baseY) * eatK);
-      var cw2 = Math.max(6, Math.round(cw * sc)), ch2 = Math.max(7, Math.round(ch * sc));
+      var cx2 = cx + Math.round((fw * 0.5 - cx) * eatK);
+      var base2 = baseY + Math.round((fh * 0.97 - baseY) * eatK);
+      var cw2 = Math.max(12, Math.round(cw * sc)), ch2 = Math.max(14, Math.round(ch * sc));
       /* warm glow on the sill behind the cup */
-      pctx.globalAlpha = tasteItem ? 0.34 : 0.16;
-      pctx.fillStyle = '#ffb060';
-      for (var gi = 0; gi < 5; gi++) {
-        var gw = cw + gi * 4, gy = baseY + 1 + Math.floor(gi / 2);
-        if (gy < pixH) pctx.fillRect(clamp(cx - Math.round(gw / 2), 0, pixW), gy, gw, 1);
+      var glowA = tasteItem ? 0.30 : 0.13;
+      for (var gi = 0; gi < 7; gi++) {
+        var gw = cw + gi * 5, gy = baseY + 1 + Math.floor(gi / 2);
+        if (gy < fh) fRect(clamp(cx - Math.round(gw / 2), 0, fw), gy, gw, 1, '#ffb060', glowA * (1 - gi / 8));
       }
-      pctx.globalAlpha = 1;
       /* cup shadow */
-      pctx.fillStyle = 'rgba(0,0,0,.5)';
-      pctx.fillRect(cx - Math.round(cw * 0.45), baseY + 1, Math.round(cw * 0.9), 1);
-      if (cupType === 'cocoa') pxMug(cx2, base2, cw2, ch2, t, pal);
-      else if (cupType === 'hotbar') pxHotbar(cx2, base2, cw2, ch2, t, pal);
-      else pxRamen(cx2, base2, cw2, ch2, t, pal, eatK);
-      pxSteam(t, cx2, base2 - Math.round(ch2 * (cupType === 'cocoa' ? 0.82 : 1)), cw2, ch2, tasteItem ? 1.4 : 1);
+      fRect(cx - Math.round(cw * 0.50), baseY + 1, Math.round(cw * 1.0), 1, 'rgba(0,0,0,.5)');
+      fRect(cx - Math.round(cw * 0.40), baseY + 2, Math.round(cw * 0.8), 1, 'rgba(0,0,0,.30)');
+      if (cupType === 'cocoa') fxMug(cx2, base2, cw2, ch2, t, pal);
+      else if (cupType === 'hotbar') fxHotbar(cx2, base2, cw2, ch2, t, pal);
+      else fxRamen(cx2, base2, cw2, ch2, t, pal, eatK);
+      fxSteam(t, cx2, base2 - Math.round(ch2 * (cupType === 'cocoa' ? 0.82 : 1)), cw2, ch2, tasteItem ? 1.4 : 1);
       /* slurp noodles pulled toward the viewer while eating ramen (POV) */
       if (tasteItem === 'ramen' && eatK > 0.82) {
-        pctx.fillStyle = '#ffefc8';
         for (var ns = 0; ns < 4; ns++) {
           var sx = cx2 + Math.round((ns - 1.5) * cw2 * 0.07);
-          for (var yy = base2; yy < Math.min(pixH, base2 + Math.round(ch2 * 0.55)); yy += 2) {
-            pctx.fillRect(sx + Math.round(Math.sin(t * 9 + ns * 1.4 + yy * 0.35) * 2), yy, 1, 1);
+          for (var yy = base2; yy < Math.min(fh, base2 + Math.round(ch2 * 0.6)); yy += 2) {
+            fRect(sx + Math.round(Math.sin(t * 9 + ns * 1.4 + yy * 0.35) * 2), yy, 1, 1, '#ffefc8');
           }
         }
       }
-      /* cup hotspot box in CSS px */
+      /* cup hotspot box in CSS px (same footprint as the cup art) */
       cupGeom = {
-        left: (cx - Math.round(cw * 0.78)) / pixW * W,
-        top: (rimY - Math.round(ch * 0.14)) / pixH * H,
-        width: Math.round(cw * 1.56) / pixW * W,
-        height: Math.round(ch * 1.34) / pixH * H
+        left: (cx - Math.round(cw * 0.78)) / fw * W,
+        top: (rimY - Math.round(ch * 0.14)) / fh * H,
+        width: Math.round(cw * 1.56) / fw * W,
+        height: Math.round(ch * 1.34) / fh * H
       };
+    }
+
+    /* ---------- snowfall (pixel skin): 3 sizes of soft, abundant pom-pom flakes ---------- */
+    /* gentle, consistent drift: 1×1 specks → 2×2 → 5×5 cross-shaped big flakes */
+    function fxSnow(t, pal) {
+      var rm = reduced ? 0.5 : 1;
+      var layers = [
+        { n: Math.round(74 * rm), size: 1, sp: 30, amp: 5, a: 0.58 },
+        { n: Math.round(56 * rm), size: 2, sp: 44, amp: 9, a: 0.82 },
+        { n: Math.round(36 * rm), size: 3, sp: 62, amp: 13, a: 0.95 }
+      ];
+      var rangeX = fw + 44, rangeY = fh + 44;
+      for (var li = 0; li < layers.length; li++) {
+        var L = layers[li];
+        for (var i = 0; i < L.n; i++) {
+          var sd = 900 + li * 131 + i * 7;
+          var x0 = h2(i, 7, sd) * rangeX;
+          var y0 = h2(i, 11, sd + 1) * rangeY;
+          var ph = h2(i, 13, sd + 2) * 6.2832;
+          var sp = L.sp * (0.78 + 0.44 * h2(i, 17, sd + 3));
+          var yy = ((y0 + t * sp) % rangeY) - 22;
+          var sway = Math.sin(t * (0.8 + 0.5 * h2(i, 19, sd + 4)) + ph) * L.amp + Math.sin(t * 0.37 + ph * 2.1) * (L.amp * 0.45);
+          var xx = (((x0 + sway) % rangeX) + rangeX) % rangeX - 22;
+          var px = Math.round(xx), py = Math.round(yy);
+          var a = L.a * (0.78 + 0.22 * Math.sin(t * 1.1 + ph * 3.0));
+          if (L.size === 1) {
+            fRect(px, py, 1, 1, i % 5 === 0 ? '#dff0ff' : '#ffffff', a);
+          } else if (L.size === 2) {
+            fRect(px, py, 2, 2, i % 4 === 0 ? '#e6f3ff' : '#ffffff', a);
+            fRect(px - 1, py, 1, 1, '#dceeff', a * 0.55);
+            fRect(px + 2, py + 1, 1, 1, '#dceeff', a * 0.55);
+          } else {
+            /* big cross-shaped flake (십자형 함박눈): 3×3 core + plus arms */
+            fRect(px + 1, py - 1, 1, 5, i % 3 === 0 ? '#ffffff' : '#f6fbff', a * 0.92);
+            fRect(px - 1, py + 1, 5, 1, i % 3 === 0 ? '#ffffff' : '#f6fbff', a * 0.92);
+            fRect(px, py, 3, 3, '#f2f9ff', a * 0.8);
+            fRect(px + 1, py + 1, 1, 1, '#ffffff', 1);
+          }
+        }
+      }
+    }
+
+    /* ---------- blizzard (pixel skin): one unified gale direction, >2× snow density ---------- */
+    /* gale blows right → left, downward at STORM_SLOPE; every streak, ribbon and veil shares it */
+    var STORM_SLOPE = 0.38;
+    function fxBlizzard(t, pal) {
+      var rm = reduced ? 0.5 : 1;
+      /* three streak layers + razor-thin long wind lines */
+      var layers = [
+        { n: Math.round(150 * rm), len0: 4,  len1: 9,  sp: 105, th: 1, a0: 0.40, a1: 0.66 },
+        { n: Math.round(112 * rm), len0: 11, len1: 19, sp: 170, th: 1, a0: 0.62, a1: 0.86 },
+        { n: Math.round(72 * rm),  len0: 20, len1: 34, sp: 250, th: 2, a0: 0.80, a1: 1.00 }
+      ];
+      var rangeX = fw + 120, rangeY = fh + 90;
+      var li, i, s;
+      for (li = 0; li < layers.length; li++) {
+        var L = layers[li];
+        for (i = 0; i < L.n; i++) {
+          var sd = 1700 + li * 173 + i * 11;
+          var x0 = h2(i, 3, sd) * rangeX;
+          var y0 = h2(i, 5, sd + 1) * rangeY;
+          var spd = L.sp * (0.82 + 0.36 * h2(i, 7, sd + 2));
+          /* motion along the unified gale: vx = -spd, vy = +spd*STORM_SLOPE */
+          var x = (((x0 - t * spd) % rangeX) + rangeX) % rangeX - 60;
+          var y = (((y0 + t * spd * STORM_SLOPE) % rangeY) + rangeY) % rangeY - 45;
+          var len = Math.round(L.len0 + (L.len1 - L.len0) * h2(i, 9, sd + 3));
+          var a = L.a0 + (L.a1 - L.a0) * h2(i, 11, sd + 4);
+          var hx = Math.round(x), hy2 = Math.round(y);
+          fctx.globalAlpha = Math.min(1, a);
+          fctx.fillStyle = i % 5 === 0 ? '#ffffff' : (li === 0 ? '#dbeaff' : '#eef6ff');
+          for (s = 0; s < len; s++) {
+            var px = Math.round(hx + s);
+            var py = Math.round(hy2 - s * STORM_SLOPE);
+            if (px < 0 || px >= fw || py < 0 || py >= fh) continue;
+            fctx.fillRect(px, py, 1, 1);
+            if (L.th === 2 && s < len * 0.72) fctx.fillRect(px, py + 1, 1, 1);
+          }
+          /* bright head */
+          fctx.fillStyle = '#ffffff';
+          fctx.fillRect(hx, hy2, L.th === 2 ? 2 : 1, L.th === 2 ? 2 : 1);
+          if (li === 2 && h2(i, 13, sd + 5) > 0.6) fctx.fillRect(hx + 2, hy2 + 1, 1, 1);
+        }
+      }
+      /* long razor-streak lines riding the same diagonal */
+      for (i = 0; i < Math.round(40 * rm); i++) {
+        var sd2 = 2300 + i * 17;
+        var len2 = 26 + Math.round(h2(i, 21, sd2) * 26);
+        var sp2 = 300 * (0.85 + 0.3 * h2(i, 23, sd2 + 1));
+        var x2 = (((h2(i, 25, sd2 + 2) * rangeX - t * sp2) % rangeX) + rangeX) % rangeX - 60;
+        var y2 = (((h2(i, 27, sd2 + 3) * rangeY + t * sp2 * STORM_SLOPE) % rangeY) + rangeY) % rangeY - 45;
+        fctx.globalAlpha = 0.34 + 0.26 * h2(i, 29, sd2 + 4);
+        fctx.fillStyle = '#e6f2ff';
+        for (s = 0; s < len2; s++) {
+          var px3 = Math.round(x2 + s), py3 = Math.round(y2 - s * STORM_SLOPE);
+          if (px3 < 0 || px3 >= fw || py3 < 0 || py3 >= fh) continue;
+          if (s % 5 === 4) fctx.fillRect(px3, py3, 1, 1);
+          else if (s % 2 === 0) fctx.fillRect(px3, py3, 1, 1);
+        }
+      }
+      /* gust ribbons: broad, faint veils of driving snow on the same slope, right → left */
+      for (var g = 0; g < 5; g++) {
+        var ph = ((t * 0.34 + g * 0.21) % 1 + 1) % 1;
+        var hx2 = ph * (fw + fw * 0.60) - fw * 0.10;
+        var ry0 = fh * (0.08 + g * 0.20) + Math.sin(t * 0.9 + g * 2.1) * 6;
+        var rlen = Math.round(fw * 0.42);
+        for (var q = 0; q < rlen; q++) {
+          var rx2 = Math.round(hx2 - q);
+          if (rx2 < 0 || rx2 >= fw) continue;
+          var ry2 = Math.round(ry0 - q * STORM_SLOPE + Math.sin(q * 0.10 + t * 1.2 + g) * 1.6);
+          var env = Math.sin(Math.PI * q / rlen);
+          fctx.globalAlpha = env * env * 0.16;
+          fctx.fillStyle = '#dcecff';
+          fctx.fillRect(rx2, ry2, 1, 2);
+          fctx.fillRect(rx2, ry2 + 2, 1, 1);
+          if (q % 3 === 0) fctx.fillRect(rx2, ry2 - 1, 1, 1);
+        }
+      }
+      fctx.globalAlpha = 1;
+    }
+
+    /* whiteout veil: gusts wash the base mosaic (aurora, mountains, sea) pale in diagonal bands */
+    function pxBlizzardVeil(t) {
+      var d = MOS.img.data, w = pixW, h = pixH, x, y, o;
+      var slow = 0.55 + 0.45 * Math.sin(t * 0.5);
+      var tr = 214, tg = 232, tb = 250;
+      for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+          o = (y * w + x) * 4;
+          /* gust fronts travel right → left along the same diagonal as the streaks */
+          var gx = (x + STORM_SLOPE * y) / w;
+          var gf = Math.sin((gx * 2.3 + t * 0.52) * 6.2832);
+          var gust = Math.max(0, gf) * 0.85 + Math.max(0, Math.sin((gx * 5.3 + t * 0.24) * 6.2832)) * 0.32;
+          var n = (h2(x, y, 131) - 0.5) * 0.10 + (cl(x, y, 133) - 0.5) * 0.09;
+          var v = 0.17 + 0.07 * slow + 0.17 * gust + n + (y / h - 0.45) * 0.06;
+          var a = v > 0.50 ? 0.50 : v > 0.40 ? 0.40 : v > 0.31 ? 0.30 : v > 0.24 ? 0.22 : v > 0.18 ? 0.15 : v > 0.12 ? 0.09 : 0;
+          if (a <= 0) continue;
+          d[o]     = Math.round(d[o]     + (tr - d[o]) * a);
+          d[o + 1] = Math.round(d[o + 1] + (tg - d[o + 1]) * a);
+          d[o + 2] = Math.round(d[o + 2] + (tb - d[o + 2]) * a);
+        }
+      }
+    }
+
+    /* hut lights in the storm: warm window halos, snow spill and a red beacon flare */
+    function fxStormLights(t, pal) {
+      var L = hutLights; if (!L) return;
+      var wa = 0.78 + 0.22 * Math.sin(t * 1.1);
+      function halo(cxw, cyw, rx, ry, r, g, b, peak) {
+        for (var dy = -ry; dy <= ry; dy++) {
+          for (var dx = -rx; dx <= rx; dx++) {
+            var d = Math.sqrt((dx / (rx + 0.5)) * (dx / (rx + 0.5)) + (dy / (ry + 0.5)) * (dy / (ry + 0.5)));
+            if (d > 1) continue;
+            var lvl = d < 0.38 ? 0.26 : d < 0.66 ? 0.14 : d < 0.86 ? 0.07 : 0.035;
+            var fl = 0.75 + 0.25 * Math.sin(t * 2.3 + dx * 0.8 + dy * 1.1);
+            fctx.globalAlpha = lvl * peak * fl;
+            fctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+            fctx.fillRect(cxw + dx, cyw + dy, 1, 1);
+          }
+        }
+        fctx.globalAlpha = 1;
+      }
+      var w1x = L.wx1 + Math.floor(L.ww / 2), w2x = L.wx2 + Math.floor(L.ww / 2), wyc = L.wy + Math.floor(L.wh / 2);
+      halo(w1x, wyc, 7, 6, 255, 196, 104, wa);
+      halo(w2x, wyc, 7, 6, 255, 196, 104, wa);
+      for (var q = 0; q < 3; q++) {
+        var yy = L.baseY + 1 + q;
+        var aq = (0.20 - q * 0.055) * wa;
+        fRect(L.wx1 - 2 - q, yy, (L.wx2 - L.wx1) + L.ww + 4 + q * 2, 1, '#ffc46a', aq);
+      }
+      var blink = (Math.sin(t * 2.2 + 1) > 0.3);
+      if (blink) {
+        halo(L.mx, L.my + 1, 8, 7, 255, 96, 78, 1.0);
+        fRect(L.mx - 3, L.my + 1, 7, 1, '#ff8a6a', 0.5);
+        fRect(L.mx, L.my - 2, 1, 7, '#ff8a6a', 0.5);
+      } else {
+        halo(L.mx, L.my + 1, 4, 4, 255, 96, 78, 0.45);
+      }
     }
 
     /* ---------- hi-res pixel-styled link labels (drawn over the upscale) ---------- */
@@ -4138,7 +4681,7 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
 
     function drawPixel(t, dt, cfg) {
       var pal = pxGetPal();
-      if (!pixW || !pixH || pbuf.width !== pixW || pbuf.height !== pixH) { resize(); }
+      if (!pixW || !pixH || pbuf.width !== pixW || pbuf.height !== pixH || fbuf.width !== pixW * 2 || fbuf.height !== pixH * 2) { resize(); }
       pxBuildCaches(pal);
       pctx.setTransform(1, 0, 0, 1, 0, 0);
       pctx.imageSmoothingEnabled = false;
@@ -4147,28 +4690,64 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
       MOS.img.data.set(MOS.baseBytes);
       /* live vertical-curtain aurora + its sea reflection, blended into the tiles */
       if (pal.aurora) pxAurora(t);
+      /* blizzard whiteout: gust veils wash the base mosaic pale (aurora / ridge / sea still show through) */
+      if (weather === 'blizzard') pxBlizzardVeil(t);
       pctx.putImageData(MOS.img, 0, 0);
       if (pal.stars) pxStars(t, pal);
       pxSea(t, pal);
-      pxVessel(t, pal);
-      pxFloe(t, pal);
-      pxRipples(t, pal);
       pxOutpost(t, pal);
       pxShelfFx(t, pal);
-      pxDroplets(pal);
-      pxFish(t, pal);
-      for (var i = 0; i < penguins.length; i++) pxPenguin(penguins[i], t, pal);
-      pxWeather(t, pal);
-      pxCupScene(t, pal);
-      /* nearest-neighbour upscale onto the main canvas */
+      pxWeather(t, pal);                        /* calm specks only; snow/blizzard are on the fine layer */
+      /* ================= fine sub-tile layer (1/2 tile = 2× resolution) =================
+         moving objects (floes, krill trawler, fish, spray, penguins) + sill products (cups) */
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
+      fctx.globalAlpha = 1; fctx.globalCompositeOperation = 'source-over';
+      fctx.imageSmoothingEnabled = false;
+      fctx.clearRect(0, 0, fw, fh);
+      fxFloes(t, pal);
+      fxFloe(t, pal);
+      fxVessel(t, pal);
+      fxRipples(t, pal);
+      fxDroplets(pal);
+      fxFish(t, pal);
+      for (var i = 0; i < penguins.length; i++) fxPenguin(penguins[i], t, pal);
+      fxCupScene(t, pal);
+      /* nearest-neighbour upscale of the base mosaic onto the main canvas */
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(pbuf, 0, 0, W, H);
-      /* mosaic grout: restrained dark-navy seams that tie every element into one tile work */
-      if (MOS.grout && MOS.groutKey) {
+      /* base mosaic grout + fine layer compositing (2× layer above the base grout) */
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      if (MOS.grout && MOS.groutKey) ctx.drawImage(MOS.grout, 0, 0);
+      if (fbuf && fw) {
+        var gw = fcomp.width, gh = fcomp.height;
+        fcompCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fcompCtx.globalAlpha = 1; fcompCtx.globalCompositeOperation = 'source-over';
+        fcompCtx.clearRect(0, 0, gw, gh);
+        fcompCtx.imageSmoothingEnabled = false;
+        fcompCtx.drawImage(fbuf, 0, 0, gw, gh);
+        if (MOS.fgrout) {
+          fcompCtx.globalCompositeOperation = 'source-atop';
+          fcompCtx.drawImage(MOS.fgrout, 0, 0);
+          fcompCtx.globalCompositeOperation = 'source-over';
+        }
+        ctx.drawImage(fcomp, 0, 0);
+      }
+      ctx.restore();
+      /* weather layer (snow flakes / blizzard streaks + hut light halos) sits above the object
+         grout so flakes and streaks stay crisp: half-tile dots, no seams on them */
+      if (weather === 'snow' || weather === 'blizzard') {
+        fctx.setTransform(1, 0, 0, 1, 0, 0);
+        fctx.globalAlpha = 1; fctx.globalCompositeOperation = 'source-over';
+        fctx.clearRect(0, 0, fw, fh);
+        if (weather === 'blizzard') fxStormLights(t, pal);
+        if (weather === 'snow') fxSnow(t, pal);
+        else fxBlizzard(t, pal);
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(MOS.grout, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(fbuf, 0, 0, fcomp.width, fcomp.height);
         ctx.restore();
       }
       pxLabels(t);
@@ -4239,7 +4818,7 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
         return skinMode;
       },
       getSkin: function () { return skinMode; },
-      pixelInfo: function () { return { skin: skinMode, pixW: pixW, pixH: pixH, dpr: DPR, W: Math.round(W), H: Math.round(H) }; },
+      pixelInfo: function () { return { skin: skinMode, pixW: pixW, pixH: pixH, fineW: fw, fineH: fh, dpr: DPR, W: Math.round(W), H: Math.round(H) }; },
       setWeather: function (w) { weather = w; },
       setAuroraKp: function (kp) { auroraKp = Math.max(0, Math.min(9, kp || 0)); },
       setMood: function (m) { mood = m; },
@@ -4267,7 +4846,7 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
             fish: fish ? { t: +fish.t.toFixed(2), dur: fish.dur, x0: Math.round(fish.x0), y0: Math.round(fish.y0), catcher: !!fish.catcher } : null,
             ripples: ripples.length, W: Math.round(W), H: Math.round(H), visW: Math.round(visW()),
             cup: cupType, taste: tasteItem, boil: !!boil, skin: skinMode,
-            pixel: skinMode === 'pixel' ? { w: pixW, h: pixH, dpr: DPR } : null,
+            pixel: skinMode === 'pixel' ? { w: pixW, h: pixH, fineW: fw, fineH: fh, dpr: DPR } : null,
             cupBox: { left: Math.round(cupGeom.left), top: Math.round(cupGeom.top), width: Math.round(cupGeom.width), height: Math.round(cupGeom.height) },
             boxes: {
               vessel: { left: Math.round(vesselBox.left), top: Math.round(vesselBox.top), width: Math.round(vesselBox.width), height: Math.round(vesselBox.height) },
@@ -4279,7 +4858,20 @@ html[data-skin="pixel"] .skin-note{color:#9aabbf}
         spawn: spawnPenguins,
         fishNow: function () { fishTimer = 0; },
         spawnImmediately: function () { nextSpawn = 0; },
-        setTimers: function (spawn, fishT) { nextSpawn = spawn; fishTimer = fishT; }
+        setTimers: function (spawn, fishT) { nextSpawn = spawn; fishTimer = fishT; },
+        flyer: function () { spawnFlyer(); },
+        party: function (on) { party = !!on; if (party) { spawnPenguins(); spawnPenguins(); } },
+        dive: function () {
+          for (var i = 0; i < penguins.length; i++) {
+            var q = penguins[i];
+            if (q.state === 'walk' || q.state === 'pause') {
+              q.state = 'dive'; q.stateT = 0; q.dur = 1.2; q.diveX0 = q.x; q.diveY0 = q.y;
+              q.swimY = shelfY(q.x) - H * 0.052 + q.depth * 0.3; q.splashed = false;
+              return true;
+            }
+          }
+          return false;
+        }
       }
     };
   })();
