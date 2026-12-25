@@ -3663,7 +3663,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       pb.type = 'button'; pb.textContent = T().radioVoicePlay;
       pb.style.cssText = 'min-height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(140,190,230,.4);background:rgba(8,18,30,.6);color:#eaf4ff;cursor:pointer';
       var au = new Audio(m.data);
-      pb.addEventListener('click', function () { au.play().catch(function () {}); });
+      pb.addEventListener('click', function () { au.load(); au.play().catch(function () { pb.textContent = state.lang === 'en' ? 'Cannot play here' : '이 기기에서 재생 불가'; }); });
       div.appendChild(pb); log.appendChild(div);
       while (log.children.length > 60) log.removeChild(log.firstChild);
       log.scrollTop = log.scrollHeight;
@@ -3672,43 +3672,96 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       au.play().catch(function () {});
     }
     var voiceRec = null, voiceChunks = [], voiceTimer = 0, voiceStream = null;
+    /* Record as WAV (16 kHz mono PCM): webm/opus from Chrome/Android cannot
+       play on iPhone Safari, WAV plays everywhere. 6 s ≈ 192 KB. */
+    var wavCtx = null, wavNode = null, wavSrc = null, wavBufs = [], wavRate = 16000;
+    function encodeWav(bufs, inRate) {
+      var len = 0; bufs.forEach(function (b) { len += b.length; });
+      var ratio = inRate / wavRate, outLen = Math.floor(len / ratio);
+      var pcm = new Int16Array(outLen), pos = 0, acc = 0, accN = 0;
+      for (var bi = 0; bi < bufs.length; bi++) {
+        var buf = bufs[bi];
+        for (var i = 0; i < buf.length; i++) {
+          acc += buf[i]; accN++;
+          if (accN >= ratio) {
+            var v = Math.max(-1, Math.min(1, acc / accN));
+            if (pos < outLen) pcm[pos++] = v < 0 ? v * 0x8000 : v * 0x7FFF;
+            acc = 0; accN = 0;
+          }
+        }
+      }
+      var ab = new ArrayBuffer(44 + pcm.length * 2), dv = new DataView(ab);
+      function wstr(off, str) { for (var i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); }
+      wstr(0, 'RIFF'); dv.setUint32(4, 36 + pcm.length * 2, true); wstr(8, 'WAVEfmt ');
+      dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, wavRate, true); dv.setUint32(28, wavRate * 2, true);
+      dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); wstr(36, 'data');
+      dv.setUint32(40, pcm.length * 2, true);
+      for (var j = 0; j < pcm.length; j++) dv.setInt16(44 + j * 2, pcm[j], true);
+      return new Blob([ab], { type: 'audio/wav' });
+    }
     function stopVoice(send) {
       if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = 0; }
+      var btn = $('voiceBtn');
+      if (btn) btn.textContent = T().radioVoice;
+      if (wavNode) {
+        try { wavNode.disconnect(); wavSrc.disconnect(); } catch (e) {}
+        wavNode = null; wavSrc = null;
+        if (voiceStream) voiceStream.getTracks().forEach(function (tr) { tr.stop(); });
+        voiceStream = null;
+        if (!send || !wavBufs.length) { wavBufs = []; return; }
+        var blob = encodeWav(wavBufs, wavCtx ? wavCtx.sampleRate : 48000);
+        wavBufs = [];
+        var rd = new FileReader();
+        rd.onload = function () {
+          staticBurst(0.35);
+          line('치직익~~ [' + callsign + '] ' + T().radioVoiceSent, true);
+          if (mqttClient && mqttClient.connected) {
+            mqttClient.publish(TOPIC, JSON.stringify({ from: callsign, type: 'voice', data: String(rd.result), ts: Date.now() }));
+          } else setStatus('radioNotConnected');
+        };
+        rd.readAsDataURL(blob);
+        return;
+      }
       if (voiceRec && voiceRec.state !== 'inactive') { voiceRec._send = send; voiceRec.stop(); }
     }
     function toggleVoice() {
       var btn = $('voiceBtn');
-      if (voiceRec && voiceRec.state === 'recording') { stopVoice(true); return; }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      if (wavNode || (voiceRec && voiceRec.state === 'recording')) { stopVoice(true); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         line(T().radioVoiceNoMic, false); return;
       }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-        voiceStream = stream; voiceChunks = [];
-        var mime = '';
-        ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].forEach(function (c) {
-          if (!mime && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) mime = c;
-        });
-        voiceRec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
-        voiceRec.ondataavailable = function (e) { if (e.data && e.data.size) voiceChunks.push(e.data); };
-        voiceRec.onstop = function () {
-          var send = voiceRec._send;
-          if (voiceStream) voiceStream.getTracks().forEach(function (tr) { tr.stop(); });
-          voiceStream = null;
-          if (btn) btn.textContent = T().radioVoice;
-          if (!send || !voiceChunks.length) return;
-          var blob = new Blob(voiceChunks, { type: String(voiceRec.mimeType || 'audio/webm').split(';')[0] });
-          if (blob.size > 280000) { line(T().radioVoiceNoMic, false); return; }
-          var rd = new FileReader();
-          rd.onload = function () {
-            staticBurst(0.35);
-            line('치직익~~ [' + callsign + '] ' + T().radioVoiceSent, true);
-            if (mqttClient && mqttClient.connected) {
-              mqttClient.publish(TOPIC, JSON.stringify({ from: callsign, type: 'voice', data: String(rd.result), ts: Date.now() }));
-            } else setStatus('radioNotConnected');
+        voiceStream = stream;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          wavCtx = wavCtx || new AC();
+          if (wavCtx.resume) wavCtx.resume();
+          wavBufs = [];
+          wavSrc = wavCtx.createMediaStreamSource(stream);
+          wavNode = wavCtx.createScriptProcessor(4096, 1, 1);
+          wavNode.onaudioprocess = function (e) { wavBufs.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+          wavSrc.connect(wavNode); wavNode.connect(wavCtx.destination);
+        } else if (typeof MediaRecorder !== 'undefined') {
+          voiceChunks = [];
+          voiceRec = new MediaRecorder(stream);
+          voiceRec.ondataavailable = function (e) { if (e.data && e.data.size) voiceChunks.push(e.data); };
+          voiceRec.onstop = function () {
+            if (voiceStream) voiceStream.getTracks().forEach(function (tr) { tr.stop(); });
+            voiceStream = null;
+            if (!voiceRec._send || !voiceChunks.length) return;
+            var blob = new Blob(voiceChunks, { type: String(voiceRec.mimeType || 'audio/webm').split(';')[0] });
+            var rd = new FileReader();
+            rd.onload = function () {
+              staticBurst(0.35);
+              line('치직익~~ [' + callsign + '] ' + T().radioVoiceSent, true);
+              if (mqttClient && mqttClient.connected) mqttClient.publish(TOPIC, JSON.stringify({ from: callsign, type: 'voice', data: String(rd.result), ts: Date.now() }));
+              else setStatus('radioNotConnected');
+            };
+            rd.readAsDataURL(blob);
           };
-          rd.readAsDataURL(blob);
-        };
-        voiceRec.start();
+          voiceRec.start();
+        } else { line(T().radioVoiceNoMic, false); return; }
         if (btn) btn.textContent = T().radioVoiceRec;
         voiceTimer = setTimeout(function () { stopVoice(true); }, 6000);
       }).catch(function () { line(T().radioVoiceNoMic, false); });
