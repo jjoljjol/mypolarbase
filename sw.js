@@ -2,7 +2,7 @@
  * Caches the page shell only. Journal entries, settings and timer totals live in
  * localStorage and are never touched by the service worker.
  *
- * Cache strategy (v39):
+ * Cache strategy (v40):
  *  - Navigations and index.html / directory requests are ALWAYS network-first
  *    (bypassing the HTTP cache with cache:'no-store'), falling back to the cached
  *    shell only when offline — so a new deploy can never be hidden behind an old
@@ -10,7 +10,7 @@
  *  - Static assets (icons, manifest) are stale-while-revalidate.
  *  - A new worker takes over immediately: skipWaiting() on install + clients.claim().
  */
-const CACHE = 'mypolarbase-v39';
+const CACHE = 'mypolarbase-v40';
 const SHELL = [
   './',
   './index.html',
