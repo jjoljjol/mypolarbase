@@ -386,7 +386,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
 .order-confirm-actions .btn{flex:1;min-height:56px;font-size:15.5px}
 
 /* tasting (virtual experience) card */
-.taste{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:14px 12px calc(104px + env(safe-area-inset-bottom));pointer-events:none}
+.taste{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;padding:calc(86px + env(safe-area-inset-top)) 12px 14px;pointer-events:none}
 .taste::before{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(90% 60% at 50% 100%, rgba(255,170,96,.30), rgba(255,170,96,0) 70%),
              linear-gradient(0deg, rgba(4,10,20,.42), rgba(4,10,20,0) 46%)}
@@ -465,7 +465,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
   .menu-list{gap:9px}
   .menu-card{padding:12px 12px 13px}
   .menu-actions{flex-direction:column}
-  .taste{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+  .taste{padding-top:calc(148px + env(safe-area-inset-top))}
   .intro{bottom:calc(158px + env(safe-area-inset-bottom));gap:6px}
   .intro-card{gap:9px;padding:9px 14px 9px 9px}
   .intro-logo{width:34px;height:34px}
@@ -2327,15 +2327,18 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.save(); ctx.translate(bcx, bcy); ctx.rotate(ang);
       var bw = w * 0.52, bh = ch * 0.52 * (eat ? Math.max(0.38, 1 - serveP * 0.62) : 1);
       var hg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
-      hg.addColorStop(0, '#F6C877'); hg.addColorStop(0.5, '#DE8E3A'); hg.addColorStop(1, '#9E5620');
+      hg.addColorStop(0, '#F7E3C2'); hg.addColorStop(0.5, '#EFD3AC'); hg.addColorStop(1, '#D9B47E');
       ctx.fillStyle = hg;
       drawRoundRect(-bw / 2, -bh / 2, bw, bh, bw * 0.34); ctx.fill();
-      /* grill marks */
-      ctx.strokeStyle = 'rgba(110,54,18,.55)'; ctx.lineWidth = Math.max(1.4, bw * 0.07); ctx.lineCap = 'round';
-      for (var g = 0; g < 4; g++) {
-        var gy = -bh * 0.32 + g * bh * 0.21;
-        ctx.beginPath(); ctx.moveTo(-bw * 0.34, gy); ctx.lineTo(bw * 0.30, gy - bh * 0.05); ctx.stroke();
+      /* fish-cake speckles: carrot and green-onion bits */
+      var speck = [[-0.22,-0.34,'#E8873A'],[0.14,-0.26,'#7FA653'],[-0.05,-0.14,'#E8873A'],[0.24,-0.02,'#E8873A'],[-0.26,0.06,'#7FA653'],[0.05,0.16,'#C96F4A'],[-0.14,0.28,'#E8873A'],[0.2,0.34,'#7FA653'],[-0.02,0.4,'#E8873A']];
+      for (var g = 0; g < speck.length; g++) {
+        ctx.fillStyle = speck[g][2];
+        ctx.beginPath(); ctx.ellipse(speck[g][0] * bw, speck[g][1] * bh, bw * 0.055, bw * 0.04, g * 0.7, 0, Math.PI * 2); ctx.fill();
       }
+      /* soft fried edge */
+      ctx.strokeStyle = 'rgba(190,130,70,.45)'; ctx.lineWidth = Math.max(1.2, bw * 0.045);
+      drawRoundRect(-bw / 2, -bh / 2, bw, bh, bw * 0.34); ctx.stroke();
       /* glossy highlight */
       ctx.strokeStyle = 'rgba(255,236,200,.65)'; ctx.lineWidth = Math.max(1.2, bw * 0.06);
       ctx.beginPath(); ctx.moveTo(-bw * 0.26, -bh * 0.38); ctx.lineTo(-bw * 0.30, bh * 0.30); ctx.stroke();
