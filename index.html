@@ -2011,6 +2011,14 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       penguins.push({ x: vw * 0.5, depth: H * 0.03, dir: 1, size: clamp(H * 0.055, 30, 46), speed: 8, phase: 0.7, state: 'pause', stateT: 0, dur: 3, tx: vw * 0.5, look: 'back', y: H * 0.7, pet: true });
     }
     var emperorDone = false;
+    var flyTimer = 45 + Math.random() * 90;
+    function spawnFlyer() {
+      var vw = visW(), dir = Math.random() < 0.5 ? 1 : -1;
+      penguins.push({ x: dir > 0 ? -50 : vw + 50, depth: 0, dir: dir,
+        size: clamp(H * 0.05, 26, 42), speed: 85 + Math.random() * 40, phase: Math.random() * 6.28,
+        species: Math.floor(Math.random() * 3), flyer: true,
+        state: 'fly', stateT: 0, dur: 30, tx: 0, look: 'around', y: H * (0.16 + Math.random() * 0.14) });
+    }
     function spawnEmperor() {
       var vw = visW(), dir = Math.random() < 0.5 ? 1 : -1;
       penguins.push({ x: dir > 0 ? -60 : vw + 60, depth: H * 0.035, dir: dir,
@@ -2018,6 +2026,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         state: 'walk', stateT: 0, dur: 0, tx: vw * (0.42 + Math.random() * 0.16), look: 'back', y: H * 0.7 });
     }
     function updatePenguins(t, dt) {
+      flyTimer -= dt; if (flyTimer <= 0) { flyTimer = 70 + Math.random() * 140; spawnFlyer(); }
       if (!emperorDone && window.__mpbEmperorNow) { emperorDone = true; window.__mpbEmperorNow = false; spawnEmperor(); }
       nextSpawn -= dt;
       if (nextSpawn <= 0) {
@@ -2028,7 +2037,12 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       for (var i = penguins.length - 1; i >= 0; i--) {
         var p = penguins[i];
         p.stateT += dt;
-        if (p.state === 'walk') {
+        if (p.state === 'fly') {
+          p.x += p.dir * p.speed * dt;
+          p.y += Math.sin(t * 2.2 + p.phase) * 14 * dt;
+          if (p.x > vw + 70 || p.x < -70) { penguins.splice(i, 1); }
+          continue;
+        } else if (p.state === 'walk') {
           p.x += p.dir * p.speed * dt * (weather === 'blizzard' ? 0.9 : 1);
           if ((p.dir > 0 && p.x >= p.tx) || (p.dir < 0 && p.x <= p.tx)) { p.x = p.tx; enterPause(p, null); }
           if (!p.pet && (p.x > vw + 60 || p.x < -60)) { penguins.splice(i, 1); continue; }
@@ -2083,7 +2097,10 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     function poseOf(p, t) {
       var s = p.size, u = p.stateT;
       var o = { headAng: Math.sin(t * 0.7 + p.phase) * 0.04, headDx: 0, headDy: 0, bodyDx: 0, bodyRot: 0, bob: 0 };
-      if (p.state === 'walk') {
+      if (p.state === 'fly') {
+        o.bodyRot = p.dir * 1.15 + Math.sin(t * 3 + p.phase) * 0.08;
+        o.bob = Math.sin(t * 6 + p.phase) * 2;
+      } else if (p.state === 'walk') {
         o.bodyRot = Math.sin(t * 5.2 + p.phase) * 0.08;
         o.headAng += Math.sin(t * 2.1 + p.phase) * 0.05;
         o.bob = Math.abs(Math.sin(t * 5.2 + p.phase)) * 1.2;
@@ -2150,7 +2167,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.beginPath(); ctx.ellipse(s * 0.06, -s * 0.38, s * 0.14, s * 0.27, 0, 0, Math.PI * 2); ctx.fill();
       /* flipper */
       ctx.fillStyle = cfg.penguin;
-      var wing = Math.sin(t * 2.4 + p.phase) * 0.10 + (p.state === 'eat' ? Math.sin(p.stateT * 24) * 0.18 : 0) + (p.state === 'dance' ? Math.sin(t * 6.2 + p.phase) * 0.55 : 0);
+      var wing = (p.state === 'fly' ? Math.sin(t * 16 + p.phase) * 0.85 : Math.sin(t * 2.4 + p.phase) * 0.10) + (p.state === 'eat' ? Math.sin(p.stateT * 24) * 0.18 : 0) + (p.state === 'dance' ? Math.sin(t * 6.2 + p.phase) * 0.55 : 0);
       ctx.beginPath(); ctx.ellipse(-s * 0.19, -s * 0.47, s * 0.075, s * 0.20, 0.55 + wing, 0, Math.PI * 2); ctx.fill();
       /* head */
       ctx.save();
