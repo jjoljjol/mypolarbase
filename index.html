@@ -2009,7 +2009,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       var vw = visW();
       penguins.push({ x: vw * 0.5, depth: H * 0.03, dir: 1, size: clamp(H * 0.055, 30, 46), speed: 8, phase: 0.7, state: 'pause', stateT: 0, dur: 3, tx: vw * 0.5, look: 'back', y: H * 0.7, pet: true });
     }
-    var emperorTimer = 100 + Math.random() * 140, emperorDone = false;
+    var emperorDone = false;
     function spawnEmperor() {
       var vw = visW(), dir = Math.random() < 0.5 ? 1 : -1;
       penguins.push({ x: dir > 0 ? -60 : vw + 60, depth: H * 0.035, dir: dir,
@@ -2017,7 +2017,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         state: 'walk', stateT: 0, dur: 0, tx: vw * (0.42 + Math.random() * 0.16), look: 'back', y: H * 0.7 });
     }
     function updatePenguins(t, dt) {
-      if (!emperorDone) { emperorTimer -= dt; if (emperorTimer <= 0) { emperorDone = true; spawnEmperor(); } }
+      if (!emperorDone && window.__mpbEmperorNow) { emperorDone = true; window.__mpbEmperorNow = false; spawnEmperor(); }
       nextSpawn -= dt;
       if (nextSpawn <= 0) {
         if (penguins.length < penguinCap()) spawnPenguins();
@@ -4142,6 +4142,27 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
           if (window.__mpbPresence == null) { txt.textContent = d.value + ' visitors so far'; badge.hidden = false; }
         }).catch(function () {});
     }, 1200);
+  })();
+
+  /* Emperor penguin: a shared clock. Every connected visitor adds one minute
+     per minute to a global counter; when the total crosses a threshold, whoever
+     is here at that moment — even a first-time visitor — meets the emperor.
+     Pure luck, not a reward for staying long. */
+  (function emperorClock() {
+    var STEP = 300, prev = null;
+    function poll() {
+      fetch('https://abacus.jasoncameron.dev/info/mypolarbase/emperor-clock', { mode: 'cors' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !isFinite(d.value)) return;
+          if (prev != null && Math.floor(prev / STEP) < Math.floor(d.value / STEP)) window.__mpbEmperorNow = true;
+          prev = d.value;
+        }).catch(function () {});
+    }
+    poll(); setInterval(poll, 20000);
+    setInterval(function () {
+      fetch('https://abacus.jasoncameron.dev/hit/mypolarbase/emperor-clock', { mode: 'cors' }).catch(function () {});
+    }, 60000);
   })();
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
