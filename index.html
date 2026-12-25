@@ -654,6 +654,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     <section class="panel" id="panel-journal" aria-labelledby="h-journal">
       <h2 id="h-journal" data-i18n="journalH">오늘의 기지 일지</h2>
       <p class="sub" data-i18n="journalSub">세종·장보고 기지 감성 가상 일지 — 실제 기지 기록이 아닙니다.</p>
+      <p class="daily-fact" id="dailyFact" style="margin:10px 0;padding:10px 12px;border:1px solid rgba(150,200,255,.35);border-radius:12px;background:rgba(20,40,70,.35);font-size:13px;line-height:1.55"></p>
       <p class="lab" id="labMoodToday" data-i18n="moodLabel">오늘 기분</p>
       <div class="moods" id="moods" role="group" aria-labelledby="labMoodToday"></div>
       <label class="lab" for="taskInput" data-i18n="taskLabel">할 일</label>
@@ -1386,8 +1387,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       }
       ctx.globalAlpha = 1;
     }
+    var auroraKp = 3;
     function drawAurora(t) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, 0.45 + auroraKp * 0.11);
       var bands = [
         { c: '#48ffb4', y0: 0.36, spread: 0.20, amp: 0.052, sp: 0.22, ph: 0.0, a: 0.34, x0: -0.1, x1: 1.15 },
         { c: '#3fd0ff', y0: 0.44, spread: 0.16, amp: 0.040, sp: 0.17, ph: 1.7, a: 0.28, x0: 0.05, x1: 1.2 },
@@ -1538,7 +1540,9 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
         ctx.beginPath(); ctx.arc(-L * 0.09 - su * L * 0.22, -hullH * 2.0 - su * hullH * 1.1, hullH * (0.22 + su * 0.4), 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
-      var vl = drawLinkLabel(t, x, y - hullH * 2.6 - 46, cupLang === 'en' ? '🚢 Krill trawler · Save Antarctica' : '🚢 크릴 어선 · 남극을 지켜요', 'rgba(255,150,90,.95)', labelAlpha(t, 0));
+      var vl = drawLinkLabel(t, x, y - hullH * 2.6 - 46, (Math.floor(t / 300) % 2 === 0)
+        ? (cupLang === 'en' ? '🚢 Krill trawler · Save Antarctica' : '🚢 크릴 어선 · 남극을 지켜요')
+        : (cupLang === 'en' ? '🦐 Krill feeds penguins and whales' : '🦐 크릴은 펭귄과 고래의 주식이에요'), 'rgba(255,150,90,.95)', labelAlpha(t, 0));
       vesselBox = { left: Math.min(vesselBox.left, vl.left), top: vl.top, width: Math.max(vesselBox.width, vl.width), height: (y + hullH) - vl.top };
     }
 
@@ -1569,7 +1573,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       ctx.fillStyle = 'rgba(255,255,255,.75)';
       ctx.beginPath(); ctx.ellipse(-L * 0.16, -hgt * 0.52, L * 0.13, hgt * 0.16, -0.4, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      var fl = drawLinkLabel(t, x, y - hgt * 1.15 - 42, cupLang === 'en' ? '🧊 Antarctica Future Fund' : '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)', labelAlpha(t, 100));
+      var fl = drawLinkLabel(t, x, y - hgt * 1.15 - 42, cupLang === 'en' ? '🧊 Antarctica Future Fund' : '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)', labelAlpha(t, 75));
       floeBox = { left: Math.min(floeBox.left, fl.left), top: fl.top, width: Math.max(floeBox.width, fl.width), height: (y + hgt) - fl.top };
     }
     function drawSea(t, cfg) {
@@ -1740,6 +1744,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
        hung in the air over the slope. It is now set on the lowest painted point across its
        footprint, its walls run below that line into the snow, and a packed-snow drift,
        a snow-capped roof and a warm window spill plant it on the ridge. */
+    var hutBox = { left: -999, top: -999, width: 0, height: 0 };
     function drawOutpost(t, cfg) {
       var s = Math.max(7, H * 0.024);
       var w = s * 2.2, h = s * 1.2;
@@ -1747,6 +1752,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       var ground = 0;
       for (var k = 0; k <= 12; k++) ground = Math.max(ground, ridgeTopY((x + w * k / 12) / W));
       var baseY = ground + s * 0.12;                 /* foundation sunk a little into the snow */
+      hutBox = { left: x - s * 0.5, top: baseY - h - s * 2.6, width: w + s, height: h + s * 2.8 };
       var topY = baseY - h;
 
       /* packed snow drifting around the foundation — clipped to the snow slope so no halo floats in the sky */
@@ -1989,7 +1995,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
           x: dir > 0 ? -34 - i * 42 : vw + 34 + i * 42,
           depth: baseDepth + i * size * 0.34,
           dir: dir, size: size, speed: 9 + Math.random() * 5,
-          phase: Math.random() * 6.28, state: 'walk', stateT: 0, dur: 0, tx: 0, look: 'around', y: H * 0.7
+          phase: Math.random() * 6.28, species: Math.floor(Math.random() * 3), state: 'walk', stateT: 0, dur: 0, tx: 0, look: 'around', y: H * 0.7
         };
         p.tx = party ? vw * (0.22 + Math.random() * 0.5) : vw * (0.16 + Math.random() * 0.64);
         penguins.push(p);
@@ -2555,13 +2561,17 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       drawFloe(t, cfg);
       drawRipples(t, cfg);
       drawOutpost(t, cfg);
+      drawLinkLabel(t, hutBox.left + hutBox.width / 2, hutBox.top - 38, cupLang === 'en' ? '🏠 King Sejong Station' : '🏠 세종과학기지', 'rgba(255,220,150,.95)', labelAlpha(t, 225));
       drawShelf(t, cfg);
       drawFishObject();
       for (var i = 0; i < penguins.length; i++) drawPenguin(penguins[i], t, cfg);
       if (penguins.length) {
         var bp = penguins[0];
         for (var pi = 1; pi < penguins.length; pi++) if (penguins[pi].size > bp.size) bp = penguins[pi];
-        drawLinkLabel(t, bp.x, bp.y - bp.size * 1.15 - 40, cupLang === 'en' ? '🐧 Save the penguins' : '🐧 펭귄을 지켜요', 'rgba(170,240,200,.95)', labelAlpha(t, 200));
+        var SP = cupLang === 'en'
+          ? ['🐧 Gentoo penguin · numbers rising', '🐧 Adelie penguin · sea-ice dependent', '🐧 Chinstrap penguin · numbers falling']
+          : ['🐧 젠투펭귄 · 개체수 증가 중', '🐧 아델리펭귄 · 해빙에 의존해요', '🐧 턱끈펭귄 · 개체수 감소 중'];
+        drawLinkLabel(t, bp.x, bp.y - bp.size * 1.15 - 40, SP[bp.species || 0], 'rgba(170,240,200,.95)', labelAlpha(t, 150));
       }
       drawDroplets();
       drawWeather(t);
@@ -2594,6 +2604,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     return {
       init: init, resize: resize,
       setWeather: function (w) { weather = w; },
+      setAuroraKp: function (kp) { auroraKp = Math.max(0, Math.min(9, kp || 0)); },
       setMood: function (m) { mood = m; },
       setCup: function (type, lang) { cupType = (type === 'cocoa' || type === 'hotbar') ? type : 'ramen'; cupLang = lang === 'en' ? 'en' : 'ko'; },
       setTaste: function (item) { var ni = (item === 'ramen' || item === 'hotbar' || item === 'cocoa') ? item : null; if (ni && ni !== tasteItem) tasteStart = tSec; tasteItem = ni; },
@@ -2603,6 +2614,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       setBoil: function (on) { boil = !!on; },
       linkAt: function (x, y) {
         if (x >= floeBox.left && x <= floeBox.left + floeBox.width && y >= floeBox.top && y <= floeBox.top + floeBox.height) return 'floe';
+        if (x >= hutBox.left && x <= hutBox.left + hutBox.width && y >= hutBox.top && y <= hutBox.top + hutBox.height) return 'hut';
         if (x >= vesselBox.left && x <= vesselBox.left + vesselBox.width && y >= vesselBox.top && y <= vesselBox.top + vesselBox.height) return 'vessel';
         for (var i = 0; i < penguins.length; i++) {
           var p = penguins[i];
@@ -3914,13 +3926,52 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
   })();
 
 
+
+  /* 오늘의 남극 한 줄 + 오로라 Kp (NOAA 무료 데이터) */
+  (function initDailyFactAndAurora() {
+    var FACTS = [
+      ['남극조약은 남극을 평화와 과학의 땅으로 정했어요. 어느 나라의 땅도 아닙니다.', 'The Antarctic Treaty keeps Antarctica for peace and science. It belongs to no country.'],
+      ['세종과학기지는 1988년 킹조지섬에 세워진 우리나라 첫 남극기지예요.', 'King Sejong Station, built in 1988 on King George Island, is Korea\'s first Antarctic station.'],
+      ['크릴은 펭귄, 고래, 물범 모두의 주식이에요. 남극 먹이그물의 중심입니다.', 'Krill feeds penguins, whales and seals alike — the heart of the Antarctic food web.'],
+      ['남극의 얼음은 지구 민물의 약 70%를 품고 있어요.', 'Antarctic ice holds about 70% of Earth\'s fresh water.'],
+      ['젠투펭귄은 물속에서 시속 36km까지 헤엄칠 수 있어요.', 'Gentoo penguins can swim up to 36 km/h underwater.'],
+      ['남극 겨울에는 해가 몇 달씩 뜨지 않는 극야가 이어져요.', 'In Antarctic winter the sun stays below the horizon for months — the polar night.'],
+      ['아델리펭귄은 해빙 위에서 살아요. 해빙이 줄면 둥지도 줄어요.', 'Adelie penguins live on sea ice; as the ice shrinks, so do their colonies.'],
+      ['남극 대륙은 지구에서 가장 춥고, 가장 건조하고, 바람이 가장 센 대륙이에요.', 'Antarctica is the coldest, driest and windiest continent on Earth.'],
+      ['턱끈펭귄은 턱 아래 검은 줄이 헬멧 끈처럼 보여서 붙은 이름이에요.', 'Chinstrap penguins are named for the black strap under their chin.'],
+      ['남극의 오로라는 태양풍이 지구 자기장과 부딪혀 생겨요.', 'Antarctic auroras happen when solar wind meets Earth\'s magnetic field.'],
+      ['웨들물범은 얼음 아래에서 한 시간 넘게 숨을 참을 수 있어요.', 'Weddell seals can hold their breath under the ice for over an hour.'],
+      ['남극 연구는 기후변화의 과거와 미래를 읽는 열쇠예요. 얼음 코어에 공기가 갇혀 있거든요.', 'Ice cores trap ancient air — a key to reading past and future climate.'],
+      ['장보고과학기지는 2014년 남극 대륙 본토에 세워졌어요.', 'Jang Bogo Station opened in 2014 on the Antarctic continent itself.'],
+      ['황제펭귄 아빠는 알을 발 위에 올리고 두 달 넘게 굶으며 품어요.', 'Emperor penguin fathers balance the egg on their feet and fast for over two months.']
+    ];
+    function renderFact() {
+      var el = document.getElementById('dailyFact'); if (!el) return;
+      var now = new Date();
+      var day = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+      var f = FACTS[day % FACTS.length];
+      var en = (document.documentElement.lang || '').indexOf('en') === 0;
+      el.textContent = (en ? '🧊 Antarctica today — ' : '🧊 오늘의 남극 — ') + f[en ? 1 : 0];
+    }
+    renderFact(); setInterval(renderFact, 5000);
+    fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json')
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        var last = rows[rows.length - 1];
+        var kp = parseFloat(last && last[1]);
+        if (isFinite(kp)) SCENE.setAuroraKp(kp);
+        window.__auroraKp = kp;
+      }).catch(function () {});
+  })();
+
   /* Scene links: the krill trawler opens Sea Shepherd's Antarctica appeal,
      a penguin opens Oceanites penguin conservation. External donation pages;
      MyPolarBase itself takes no donations. */
   var SCENE_LINKS = {
     vessel: 'https://donor.seashepherdglobal.org/page/AntarcticaDefense26Whales',
     penguin: 'https://www.oceanites.org/donate',
-    floe: 'https://www.uow.edu.au/giving/donate-now/securing-antarcticas-environmental-future-fund/'
+    floe: 'https://www.uow.edu.au/giving/donate-now/securing-antarcticas-environmental-future-fund/',
+    hut: 'https://www.kopri.re.kr/'
   };
   if (cv) {
     cv.addEventListener('click', function (e) {
