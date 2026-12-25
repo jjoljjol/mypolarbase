@@ -1463,6 +1463,51 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     }
 
     /* ---------- sea ---------- */
+
+    /* ---------- krill trawler on the sea: click opens Sea Shepherd appeal ---------- */
+    var vesselBox = { left: -999, top: -999, width: 0, height: 0 };
+    function drawVessel(t, cfg) {
+      var vw2 = visW();
+      var span = vw2 + 340;
+      var x = ((t * 7) % span) - 170;
+      var y = hy + H * 0.055 + Math.sin(t * 0.7) * 1.5;
+      var L = clamp(W * 0.13, 110, 190), hullH = L * 0.16;
+      vesselBox = { left: x - L / 2, top: y - hullH * 2.6, width: L, height: hullH * 3.4 };
+      ctx.save(); ctx.translate(x, y);
+      /* wake */
+      ctx.strokeStyle = 'rgba(220,240,255,.35)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-L * 0.52, hullH * 0.55); ctx.lineTo(-L * 0.95, hullH * 0.95); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-L * 0.52, hullH * 0.55); ctx.lineTo(-L * 0.88, hullH * 0.25); ctx.stroke();
+      /* trawl net lines astern */
+      ctx.strokeStyle = 'rgba(200,220,240,.30)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-L * 0.44, -hullH * 0.9); ctx.lineTo(-L * 0.98, hullH * 0.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-L * 0.44, -hullH * 0.2); ctx.lineTo(-L * 0.98, hullH * 0.8); ctx.stroke();
+      /* hull */
+      ctx.fillStyle = '#26313E';
+      ctx.beginPath();
+      ctx.moveTo(-L * 0.5, -hullH * 0.4); ctx.lineTo(L * 0.38, -hullH * 0.4);
+      ctx.lineTo(L * 0.52, hullH * 0.25); ctx.lineTo(L * 0.34, hullH * 0.72);
+      ctx.lineTo(-L * 0.42, hullH * 0.72); ctx.lineTo(-L * 0.5, hullH * 0.1);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#8E3B2E'; ctx.fillRect(-L * 0.46, hullH * 0.42, L * 0.86, hullH * 0.30);
+      /* superstructure + funnel */
+      ctx.fillStyle = '#D8DEE6';
+      ctx.fillRect(L * 0.02, -hullH * 1.55, L * 0.30, hullH * 1.15);
+      ctx.fillRect(L * 0.08, -hullH * 2.05, L * 0.20, hullH * 0.55);
+      ctx.fillStyle = '#39434F'; ctx.fillRect(-L * 0.14, -hullH * 1.9, L * 0.10, hullH * 1.5);
+      ctx.fillStyle = 'rgba(255,214,150,.95)';
+      for (var wi = 0; wi < 4; wi++) ctx.fillRect(L * (0.06 + wi * 0.07), -hullH * 1.32, L * 0.035, hullH * 0.32);
+      /* stern gantry */
+      ctx.strokeStyle = '#39434F'; ctx.lineWidth = Math.max(2, L * 0.02);
+      ctx.beginPath(); ctx.moveTo(-L * 0.44, -hullH * 0.4); ctx.lineTo(-L * 0.44, -hullH * 1.7); ctx.lineTo(-L * 0.20, -hullH * 1.7); ctx.stroke();
+      /* smoke */
+      ctx.fillStyle = 'rgba(200,210,220,.28)';
+      for (var sm = 0; sm < 3; sm++) {
+        var su = ((t * 0.25 + sm / 3) % 1);
+        ctx.beginPath(); ctx.arc(-L * 0.09 - su * L * 0.22, -hullH * 2.0 - su * hullH * 1.1, hullH * (0.22 + su * 0.4), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     function drawSea(t, cfg) {
       var shelfMid = H * 0.665;
       var g = ctx.createLinearGradient(0, hy, 0, shelfMid + H * 0.02);
@@ -2442,6 +2487,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       if (mood === 'night' || mood === 'festival') drawAurora(t); else if (mood === 'dawn' || mood === 'rose') drawDawn(t); else drawSun(t);
       drawRidge(ridgeFar, hy + H * 0.004, H * 0.13, cfg.mtnFar);
       drawSea(t, cfg);
+      drawVessel(t, cfg);
       drawRipples(t, cfg);
       drawOutpost(t, cfg);
       drawShelf(t, cfg);
@@ -2485,6 +2531,14 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       setParty: function (on) { party = !!on; if (party) { spawnPenguins(); spawnPenguins(); } },
       setPet: function (on, name) { petOn = !!on; petName = name || ''; if (petOn) spawnPet(); },
       setBoil: function (on) { boil = !!on; },
+      linkAt: function (x, y) {
+        if (x >= vesselBox.left && x <= vesselBox.left + vesselBox.width && y >= vesselBox.top && y <= vesselBox.top + vesselBox.height) return 'vessel';
+        for (var i = 0; i < penguins.length; i++) {
+          var p = penguins[i];
+          if (Math.abs(x - p.x) < p.size * 0.55 && y < p.y + 4 && y > p.y - p.size * 1.15) return 'penguin';
+        }
+        return null;
+      },
       cupBox: function () { return { left: cupGeom.left, top: cupGeom.top, width: cupGeom.width, height: cupGeom.height }; },
       _test: {
         peek: function () {
@@ -3787,6 +3841,26 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
     var vbtn = $('voiceBtn'); if (vbtn) vbtn.addEventListener('click', toggleVoice);
     if (rin) rin.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendInput(); });
   })();
+
+
+  /* Scene links: the krill trawler opens Sea Shepherd's Antarctica appeal,
+     a penguin opens Oceanites penguin conservation. External donation pages;
+     MyPolarBase itself takes no donations. */
+  var SCENE_LINKS = {
+    vessel: 'https://donor.seashepherdglobal.org/page/AntarcticaDefense26Whales',
+    penguin: 'https://www.oceanites.org/donate'
+  };
+  if (cv) {
+    cv.addEventListener('click', function (e) {
+      var r = cv.getBoundingClientRect();
+      var kind = SCENE.linkAt(e.clientX - r.left, e.clientY - r.top);
+      if (kind && SCENE_LINKS[kind]) window.open(SCENE_LINKS[kind], '_blank', 'noopener');
+    });
+    cv.addEventListener('pointermove', function (e) {
+      var r = cv.getBoundingClientRect();
+      cv.style.cursor = SCENE.linkAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : '';
+    });
+  }
 
   /* Verified flow: PayPal returns with ?orderReturn=1&token=<orderId>.
      The worker captures and only then issues the entitlement token. */
