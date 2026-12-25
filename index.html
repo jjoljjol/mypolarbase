@@ -3848,8 +3848,16 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       var pb = document.createElement('button');
       pb.type = 'button'; pb.textContent = T().radioVoicePlay;
       pb.style.cssText = 'min-height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(140,190,230,.4);background:rgba(8,18,30,.6);color:#eaf4ff;cursor:pointer';
-      var au = new Audio(m.data);
-      pb.addEventListener('click', function () { au.load(); au.play().catch(function () { pb.textContent = state.lang === 'en' ? 'Cannot play here' : '이 기기에서 재생 불가'; }); });
+      /* Blob URL instead of a huge data URI: iPad Safari refuses to play
+         large data: audio, but plays blob: fine. */
+      var au = null;
+      try {
+        var b64 = m.data.split(',')[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (var bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
+        var mime = (m.data.match(/^data:([^;,]+)/) || [])[1] || 'audio/wav';
+        au = new Audio(URL.createObjectURL(new Blob([bytes], { type: mime })));
+      } catch (e) { au = new Audio(m.data); }
+      pb.addEventListener('click', function () { au.currentTime = 0; au.play().catch(function () { pb.textContent = state.lang === 'en' ? 'Cannot play here' : '이 기기에서 재생 불가'; }); });
       div.appendChild(pb); log.appendChild(div);
       while (log.children.length > 60) log.removeChild(log.firstChild);
       log.scrollTop = log.scrollHeight;
