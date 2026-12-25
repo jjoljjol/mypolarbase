@@ -1508,6 +1508,35 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       }
       ctx.restore();
     }
+
+    /* ---------- drifting ice floe: click opens UOW Antarctica Future Fund ---------- */
+    var floeBox = { left: -999, top: -999, width: 0, height: 0 };
+    function drawFloe(t, cfg) {
+      var vw2 = visW();
+      var span = vw2 + 300;
+      var x = span - (((t * 4.5 + 500) % span)) - 150;
+      var y = hy + H * 0.115 + Math.sin(t * 0.55 + 2) * 1.6;
+      var L = clamp(W * 0.085, 70, 130), hgt = L * 0.30;
+      floeBox = { left: x - L / 2, top: y - hgt * 1.15, width: L, height: hgt * 1.9 };
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(10,30,50,.28)';
+      ctx.beginPath(); ctx.ellipse(0, hgt * 0.52, L * 0.52, hgt * 0.30, 0, 0, Math.PI * 2); ctx.fill();
+      var g = ctx.createLinearGradient(0, -hgt, 0, hgt * 0.6);
+      g.addColorStop(0, '#F2F8FF'); g.addColorStop(0.55, '#CFE4F6'); g.addColorStop(1, '#9FC2E2');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-L * 0.5, hgt * 0.28);
+      ctx.lineTo(-L * 0.34, -hgt * 0.42); ctx.lineTo(-L * 0.10, -hgt * 0.78);
+      ctx.lineTo(L * 0.16, -hgt * 0.55); ctx.lineTo(L * 0.38, -hgt * 0.30);
+      ctx.lineTo(L * 0.5, hgt * 0.30); ctx.lineTo(L * 0.30, hgt * 0.55);
+      ctx.lineTo(-L * 0.28, hgt * 0.55);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,180,220,.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-L * 0.10, -hgt * 0.78); ctx.lineTo(-L * 0.02, hgt * 0.1); ctx.lineTo(L * 0.16, -hgt * 0.55); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.beginPath(); ctx.ellipse(-L * 0.16, -hgt * 0.52, L * 0.13, hgt * 0.16, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
     function drawSea(t, cfg) {
       var shelfMid = H * 0.665;
       var g = ctx.createLinearGradient(0, hy, 0, shelfMid + H * 0.02);
@@ -2488,6 +2517,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       drawRidge(ridgeFar, hy + H * 0.004, H * 0.13, cfg.mtnFar);
       drawSea(t, cfg);
       drawVessel(t, cfg);
+      drawFloe(t, cfg);
       drawRipples(t, cfg);
       drawOutpost(t, cfg);
       drawShelf(t, cfg);
@@ -2532,6 +2562,7 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
       setPet: function (on, name) { petOn = !!on; petName = name || ''; if (petOn) spawnPet(); },
       setBoil: function (on) { boil = !!on; },
       linkAt: function (x, y) {
+        if (x >= floeBox.left && x <= floeBox.left + floeBox.width && y >= floeBox.top && y <= floeBox.top + floeBox.height) return 'floe';
         if (x >= vesselBox.left && x <= vesselBox.left + vesselBox.width && y >= vesselBox.top && y <= vesselBox.top + vesselBox.height) return 'vessel';
         for (var i = 0; i < penguins.length; i++) {
           var p = penguins[i];
@@ -3848,7 +3879,8 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
      MyPolarBase itself takes no donations. */
   var SCENE_LINKS = {
     vessel: 'https://donor.seashepherdglobal.org/page/AntarcticaDefense26Whales',
-    penguin: 'https://www.oceanites.org/donate'
+    penguin: 'https://www.oceanites.org/donate',
+    floe: 'https://www.uow.edu.au/giving/donate-now/securing-antarcticas-environmental-future-fund/'
   };
   if (cv) {
     cv.addEventListener('click', function (e) {
