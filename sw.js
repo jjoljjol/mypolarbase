@@ -1,8 +1,17 @@
 /* MyPolarBase — offline shell service worker (AIorSI)
  * Caches the page shell only. Journal entries, settings and timer totals live in
  * localStorage and are never touched by the service worker.
+ *
+ * Cache strategy (v43 — the 4·5호 static artwork was removed; the fjord_cozy skin is 100% live Canvas):
+ *  - Navigations and index.html / directory requests are ALWAYS network-first
+ *    (bypassing the HTTP cache with cache:'no-store'), falling back to the cached
+ *    shell only when offline — so a new deploy can never be hidden behind an old
+ *    cached index.html (the "theme rolled back" bug).
+ *  - Static assets (icons, manifest) are stale-while-revalidate: precached on
+ *    install and refreshed in the background.
+ *  - A new worker takes over immediately: skipWaiting() on install + clients.claim().
  */
-const CACHE = 'mypolarbase-v37';
+const CACHE = 'mypolarbase-v44';
 const SHELL = [
   './',
   './index.html',
@@ -16,7 +25,7 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => Promise.all(SHELL.map((url) => cache.add(url).catch(() => null))))
+      .then((cache) => Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -29,20 +38,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+function isDocRequest(req, url) {
+  if (req.mode === 'navigate') return true;
+  const p = url.pathname;
+  return p.endsWith('/') || p.endsWith('/index.html');
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
+  if (isDocRequest(req, url)) {
+    /* network-first: fresh index.html whenever online, cached shell only offline */
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
-          /* Never cache an error page as the shell. */
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+            caches.open(CACHE).then((cache) => {
+              cache.put('./index.html', copy.clone()).catch(() => {});
+              if (url.pathname.endsWith('/')) cache.put('./', copy).catch(() => {});
+            }).catch(() => {});
           }
           return res;
         })
@@ -51,6 +73,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  /* static assets: stale-while-revalidate */
   event.respondWith(
     caches.match(req).then((hit) => {
       const net = fetch(req)
