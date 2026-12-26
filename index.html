@@ -9781,7 +9781,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
     if (!id) { clearBowlParam(); return; }
     var intent = null;
     try { intent = JSON.parse(localStorage.getItem('mypolarbase:orderIntent') || 'null'); } catch (e) {}
-    var fresh = intent && intent.id === id && (Date.now() - intent.ts) < 2 * 60 * 60 * 1000;
+    var fresh = intent && intent.id === id && (Date.now() - intent.ts) < 30 * 60 * 1000;
     try { localStorage.removeItem('mypolarbase:orderIntent'); } catch (e) {}
     if (!fresh) { clearBowlParam(); return; } /* no checkout started here: not a paid return */
     try { sessionStorage.setItem('mypolarbase:introSeen', '1'); } catch (e) {}
