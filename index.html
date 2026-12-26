@@ -378,6 +378,13 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
 .rent-benefits li{font-size:12.5px;color:var(--cream-soft);line-height:1.5;padding-left:18px;position:relative}
 .rent-benefits li::before{content:"🐧";position:absolute;left:0;top:0;font-size:11px}
 #orderNote{margin-top:12px}
+/* vending tray: keep the whole menu visible on first open (no clipped bottom edge) */
+#panel-menu{max-height:calc(100dvh - 120px)}
+#panel-menu .panel-body{padding-bottom:16px}
+#panel-menu .menu-list{gap:8px;margin-top:12px}
+#panel-menu .menu-card{padding:11px 13px 12px}
+#panel-menu .menu-actions{margin-top:9px}
+#panel-menu .menu-actions .btn{min-height:44px}
 .tenant-banner{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:60;text-align:center;padding:20px 28px;border-radius:24px;
   background:linear-gradient(180deg, rgba(20,38,64,.96), rgba(8,16,29,.97));border:1.5px solid rgba(255,179,107,.6);
   box-shadow:0 22px 60px rgba(0,0,0,.55);color:var(--cream);max-width:88vw}
@@ -483,6 +490,20 @@ input[type="text"]:focus-visible,textarea:focus-visible{outline:2.5px solid var(
   .menu-list{gap:9px}
   .menu-card{padding:12px 12px 13px}
   .menu-actions{flex-direction:column}
+  /* vending tray on phones: taller sheet + compact card spacing so the last card and
+     the order note are fully visible on first open, without scrolling (ko/en) */
+  #panel-menu{max-height:min(93dvh,800px)}
+  #panel-menu .sheet-head{padding:8px 12px 0;min-height:34px}
+  #panel-menu .panel-body{padding:2px 14px calc(12px + env(safe-area-inset-bottom))}
+  #panel-menu h2{font-size:16.5px;line-height:1.25}
+  #panel-menu .sub{font-size:11.5px;line-height:1.5;margin-top:4px}
+  #panel-menu .menu-list{gap:6px;margin-top:9px}
+  #panel-menu .menu-card{padding:9px 11px 10px;border-radius:15px}
+  #panel-menu .menu-name{font-size:14.5px}
+  #panel-menu .menu-desc{font-size:11.5px;line-height:1.4;margin-top:2px}
+  #panel-menu .menu-actions{gap:5px;margin-top:7px}
+  #panel-menu .menu-actions .btn{min-height:44px;font-size:13px;padding:4px 10px}
+  #panel-menu #orderNote{margin-top:7px!important;font-size:11px;line-height:1.45;padding:7px 10px}
   .taste{padding-top:calc(148px + env(safe-area-inset-top))}
   .intro{bottom:calc(158px + env(safe-area-inset-bottom));gap:6px}
   .intro-card{gap:9px;padding:9px 14px 9px 9px}
@@ -9413,6 +9434,56 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       body.hidden = false; if (locked) locked.hidden = true;
     }
     refresh(); window.__mpbRadioRefresh = refresh;
+    /* Voice clips (blob: URLs) lifecycle. Every object URL gets revoked, but only
+       once it is no longer playable:
+        · card still in the radio log → its own [▶ 듣기] button can play it
+        · current "last voice"       → #lastVoiceBtn (다시 듣기) can replay it
+       Revoked when the 60-line log cap evicts its card and it is not the last
+       voice, when a newer voice takes over lastVoiceBtn and the old card is
+       already gone, and on pagehide/beforeunload (leak-free). Never on `ended`:
+       replay reuses the same URL. */
+    var voiceClips = [];       /* { au, url, card, revoked } — clips with a card in the log */
+    var lastVoiceClip = null;  /* clip bound to #lastVoiceBtn */
+    function releaseClip(clip, force) {
+      if (!clip || clip.revoked) return;
+      if (!force) {
+        var inLog = !!(clip.card && clip.card.parentNode === log);
+        if (inLog || clip === lastVoiceClip) return; /* still reachable → keep URL alive */
+      }
+      clip.revoked = true;
+      try { if (clip.au && clip.au.pause) clip.au.pause(); } catch (e) {}
+      if (clip.url && typeof URL.revokeObjectURL === 'function') { try { URL.revokeObjectURL(clip.url); } catch (e) {} }
+      clip.url = null;
+      var idx = voiceClips.indexOf(clip); if (idx >= 0) voiceClips.splice(idx, 1);
+      if (lastVoiceClip === clip) lastVoiceClip = null;
+    }
+    function sweepClips(force) {
+      voiceClips.slice().forEach(function (c) { releaseClip(c, force); });
+      if (force && lastVoiceClip) releaseClip(lastVoiceClip, true);
+    }
+    function trimLog() {
+      /* Public channel: cap the log so a flood cannot grow the page without bound. */
+      while (log.children.length > 60) {
+        var gone = log.removeChild(log.firstChild);
+        for (var vi = 0; vi < voiceClips.length; vi++) if (voiceClips[vi].card === gone) voiceClips[vi].card = null;
+      }
+      sweepClips(false);
+    }
+    function playClip(clip, onError, stopOthers) {
+      if (!clip || clip.revoked) return;
+      if (stopOthers) {
+        voiceClips.forEach(function (c) { if (c !== clip && !c.revoked) { try { c.au.pause(); } catch (e) {} } });
+        if (lastVoiceClip && lastVoiceClip !== clip && !lastVoiceClip.revoked) { try { lastVoiceClip.au.pause(); } catch (e) {} }
+      }
+      try { clip.au.currentTime = 0; } catch (e) {}
+      try {
+        var pr = clip.au.play();
+        if (pr && pr.catch) pr.catch(function () { if (onError) onError(); });
+      } catch (e) { if (onError) onError(); }
+    }
+    function releaseAllClips() { sweepClips(true); }
+    window.addEventListener('pagehide', function (e) { if (!e || !e.persisted) releaseAllClips(); });
+    window.addEventListener('beforeunload', releaseAllClips);
     var actx = null;
     function staticBurst(dur) {
       try {
@@ -9430,8 +9501,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
     function line(text, me) {
       var div = document.createElement('div'); if (me) div.className = 'me';
       div.textContent = text; log.appendChild(div);
-      /* Public channel: cap the log so a flood cannot grow the page without bound. */
-      while (log.children.length > 60) log.removeChild(log.firstChild);
+      trimLog();
       log.scrollTop = log.scrollHeight;
     }
     var lastStaticAt = 0;
@@ -9526,27 +9596,39 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       pb.type = 'button'; pb.textContent = T().radioVoicePlay;
       pb.style.cssText = 'min-height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(140,190,230,.4);background:rgba(8,18,30,.6);color:#eaf4ff;cursor:pointer';
       /* Blob URL instead of a huge data URI: iPad Safari refuses to play
-         large data: audio, but plays blob: fine. */
-      var au = null;
+         large data: audio, but plays blob: fine. The URL is tracked by the
+         voice-clip lifecycle above and revoked only when no longer playable. */
+      var au = null, blobUrl = null;
       try {
         var b64 = m.data.split(',')[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
         for (var bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
         var mime = (m.data.match(/^data:([^;,]+)/) || [])[1] || 'audio/wav';
-        au = new Audio(URL.createObjectURL(new Blob([bytes], { type: mime })));
-      } catch (e) { au = new Audio(m.data); }
+        blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        au = new Audio(blobUrl);
+      } catch (e) {
+        if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e2) {} blobUrl = null; }
+        au = new Audio(m.data);
+      }
+      var clip = { au: au, url: blobUrl, card: div, revoked: false };
+      voiceClips.push(clip);
+      var prevLast = lastVoiceClip;
+      lastVoiceClip = clip;
+      /* The new clip now owns the Replay button: the previous one stays alive
+         only while its own card is still in the log. */
+      if (prevLast && prevLast !== clip) releaseClip(prevLast, false);
       var lvb = document.getElementById('lastVoiceBtn');
       if (lvb) {
         lvb.hidden = false;
         lvb.textContent = state.lang === 'en' ? '▶ Replay last voice (' + m.from.slice(0, 24) + ')' : '▶ 마지막 음성 다시 듣기 (' + m.from.slice(0, 24) + ')';
-        lvb.onclick = function () { au.currentTime = 0; au.play().catch(function () {}); };
+        lvb.onclick = function () { playClip(clip, null, true); };
       }
-      pb.addEventListener('click', function () { au.currentTime = 0; au.play().catch(function () { pb.textContent = state.lang === 'en' ? 'Cannot play here' : '이 기기에서 재생 불가'; }); });
+      pb.addEventListener('click', function () { playClip(clip, function () { pb.textContent = state.lang === 'en' ? 'Cannot play here' : '이 기기에서 재생 불가'; }, true); });
       div.appendChild(pb); log.appendChild(div);
-      while (log.children.length > 60) log.removeChild(log.firstChild);
+      trimLog();
       log.scrollTop = log.scrollHeight;
       /* Try to play right away like a real radio; if the browser blocks
          autoplay, the play button above remains. */
-      au.play().catch(function () {});
+      try { var pr0 = au.play(); if (pr0 && pr0.catch) pr0.catch(function () {}); } catch (e) {}
     }
     var voiceRec = null, voiceChunks = [], voiceTimer = 0, voiceStream = null;
     /* Record as WAV (16 kHz mono PCM): webm/opus from Chrome/Android cannot
