@@ -2,16 +2,16 @@
  * Caches the page shell only. Journal entries, settings and timer totals live in
  * localStorage and are never touched by the service worker.
  *
- * Cache strategy (v42):
+ * Cache strategy (v43 — the 4·5호 static artwork was removed; the fjord_cozy skin is 100% live Canvas):
  *  - Navigations and index.html / directory requests are ALWAYS network-first
  *    (bypassing the HTTP cache with cache:'no-store'), falling back to the cached
  *    shell only when offline — so a new deploy can never be hidden behind an old
  *    cached index.html (the "theme rolled back" bug).
- *  - Static assets (icons, manifest, cabin skin artwork assets/skins/*.webp) are
- *    stale-while-revalidate: precached on install and refreshed in the background.
+ *  - Static assets (icons, manifest) are stale-while-revalidate: precached on
+ *    install and refreshed in the background.
  *  - A new worker takes over immediately: skipWaiting() on install + clients.claim().
  */
-const CACHE = 'mypolarbase-v42';
+const CACHE = 'mypolarbase-v43';
 const SHELL = [
   './',
   './index.html',
@@ -19,11 +19,7 @@ const SHELL = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png',
-  './assets/skins/cabin_pixel_desktop.webp',
-  './assets/skins/cabin_pixel_mobile.webp',
-  './assets/skins/cozy_real_desktop.webp',
-  './assets/skins/cozy_real_mobile.webp'
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
