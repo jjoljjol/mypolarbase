@@ -11,7 +11,7 @@
  *    install and refreshed in the background.
  *  - A new worker takes over immediately: skipWaiting() on install + clients.claim().
  */
-const CACHE = 'mypolarbase-v44';
+const CACHE = 'mypolarbase-v45';
 const SHELL = [
   './',
   './index.html',

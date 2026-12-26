@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://services.swpc.noaa.gov https://abacus.jasoncameron.dev https://www.paypal.com wss://broker.emqx.io:8084; frame-src https://www.paypal.com; object-src 'none'; base-uri 'self'; form-action 'self' https://www.paypal.com">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyPolarBase · 사이버 남극기지 — Cyber Antarctic Station</title>
 <meta name="description" id="metaDesc" content="MyPolarBase is a cyber Antarctic station by AIorSI: watch penguins (gentoo, adélie, chinstrap — and rarely a flying one) from a warm window, eat virtual POLAR~AMEN ramen, hot bar or hot cocoa, and talk on the open CH8 voice radio. Live King Sejong Station weather and aurora Kp. A rare emperor penguin visits by pure luck — every 300 minutes of collective visitor time — and leaves a free treat. Scene links support real Antarctic campaigns: the krill trawler links to Sea Shepherd's Antarctica Defense, penguins to Oceanites, ice floes to the University of Wollongong SAEF Antarctic future fund, and the station hut to KOPRI. MyPolarBase itself takes no donations.">
@@ -9468,7 +9470,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
     function connectRadio() {
       if (mqttClient) return;
       var sc = document.createElement('script');
-      sc.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+      sc.src = './mqtt.min.js'; /* self-hosted: no CDN supply-chain risk */
       sc.onload = function () {
         try {
           mqttClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: 'mpb-' + Math.random().toString(36).slice(2, 10), clean: true, connectTimeout: 8000 });
