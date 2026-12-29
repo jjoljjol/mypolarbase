@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://services.swpc.noaa.gov https://abacus.jasoncameron.dev https://www.paypal.com wss://broker.emqx.io:8084; frame-src https://www.paypal.com; object-src 'none'; base-uri 'self'; form-action 'self' https://www.paypal.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://mypolarbase-verify.jbpark1121.workers.dev https://api.open-meteo.com https://services.swpc.noaa.gov https://abacus.jasoncameron.dev https://www.paypal.com wss://broker.emqx.io:8084; frame-src https://www.paypal.com; object-src 'none'; base-uri 'self'; form-action 'self' https://www.paypal.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyPolarBase · 사이버 남극기지 — Cyber Antarctic Station</title>
@@ -1276,7 +1276,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
     rentPlanId: 'P-8R848726R4607490XNMWHS6A',
     /* Server verification (Cloudflare Worker). Empty = legacy payment-link
        flow. Set to the worker URL to enable verified orders/subscriptions. */
-    verifyApi: '',
+    verifyApi: 'https://mypolarbase-verify.jbpark1121.workers.dev',
     /* Subscription (rent) hidden until server verification + account flow
        are ready. Radio is a basic feature for everyone meanwhile. */
     rentEnabled: false,
