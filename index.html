@@ -6657,6 +6657,10 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
                   flippers, snow-spray + powder trail) → land/hop → stand/waddle
                   → climb again; in blizzard they huddle low on the lee side,
                   squint, tremble and gather snow caps on their heads
+                · rare guests with the same contract as the other skins: a flying
+                  penguin crossing the sky every ~1-3 min, and the one-shot emperor
+                  penguin (window.__mpbEmperorNow) that waddles in from the shore,
+                  leaves a free treat (window.__mpbEmperorGift) and walks back out
                 · warm cabin interior: amber edge vignette, wooden window frame
                   hint and the existing cup system (ramen / hot bar / hot cocoa:
                   boil bubbles, steam, taste / eat animation) on a wooden desk
@@ -6979,6 +6983,63 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       }
     }
 
+    /* ---------- rare guests, same contract as classic / pixel / watercolor:
+       · a flying penguin crosses the sky now and then (flyTimer, shared with the
+         classic flock in updatePenguins — only the active skin ticks it)
+       · the emperor penguin arrives once when the shared emperor clock fires
+         (window.__mpbEmperorNow) and leaves a free treat (window.__mpbEmperorGift)
+       They live in FJ.penguins so the sort/draw pass, link hit-test and label
+       pick them up like every other fjord penguin. ---------- */
+    function fjSpawnFlyer() {
+      fjEnsure();
+      var dir = Math.random() < 0.5 ? 1 : -1;
+      var base = clamp(H * 0.05, 26, 42);
+      FJ.penguins.push({
+        idx: FJ.penguins.length, lay: 0, flyer: true, species: Math.floor(Math.random() * 3),
+        x: dir > 0 ? -70 : W + 70, y: H * (0.15 + Math.random() * 0.15),
+        dir: dir, base: base, size: base, speed: 85 + Math.random() * 40,
+        phase: Math.random() * 6.28, state: 'fly', stateT: 0, dur: 0, look: 'around',
+        vx: 0, snowCap: 0, trail: [], blinkT: 3, blink: 0
+      });
+    }
+    function fjSpawnEmperor() {
+      fjEnsure();
+      var base = clamp(H * 0.085, 46, 72);
+      /* the flat landing shelf on the right half of the front hill is the calmest
+         ground for the large guest: it waddles in from the shoreline side */
+      var p = {
+        idx: FJ.penguins.length, lay: 0, emperor: true, gifted: false, leaving: false, species: 3,
+        x: W + 130, y: 0, tx: W * (0.60 + Math.random() * 0.12), dir: -1,
+        base: base, size: base, speed: 13, phase: 1.3, state: 'waddle', stateT: 0, dur: 0, look: 'back',
+        vx: 0, snowCap: 0, trail: [], blinkT: 1.6, blink: 0
+      };
+      p.y = fjSurfY(p, p.x);
+      FJ.penguins.push(p);
+    }
+    function fjPengFlyer(p, t, dt) {
+      p.x += p.dir * p.speed * dt;
+      p.y += Math.sin(t * 2.2 + p.phase) * 14 * dt;
+      p.size = p.base;
+      if (p.x > W + 90 || p.x < -90) p.dead = true;
+    }
+    function fjPengEmperor(p, t, dt) {
+      if (p.state === 'waddle') {
+        p.x += p.dir * p.speed * dt;
+        if ((p.dir > 0 && p.x >= p.tx) || (p.dir < 0 && p.x <= p.tx)) {
+          p.x = p.tx;
+          if (p.leaving) { p.dead = true; return; }
+          p.state = 'stand'; p.stateT = 0; p.dur = 3.4 + Math.random() * 1.6; p.look = 'around';
+          if (!p.gifted) {
+            p.gifted = true;
+            window.__mpbEmperorGift = ['ramen', 'hotbar', 'cocoa'][Math.floor(Math.random() * 3)];
+          }
+        }
+      } else if (p.state === 'stand') {
+        if (p.stateT >= p.dur) { p.leaving = true; p.tx = W + 150; p.dir = 1; p.state = 'waddle'; p.stateT = 0; }
+      } else { p.state = 'stand'; p.stateT = 0; p.dur = 3.5; }
+      p.y = fjSurfY(p, p.x);
+    }
+
     function fjPengBliz(p, t, dt) {
       var hx = fjHuddleX(p);
       if (p.state !== 'huddle' && p.state !== 'tocuddle') { p.state = 'tocuddle'; p.stateT = 0; p.trail = []; }
@@ -7082,18 +7143,24 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       fjEnsure();
       if (FJ.paused) return;
       var L = FJ.L, i;
+      flyTimer -= dt; if (flyTimer <= 0) { flyTimer = 70 + Math.random() * 140; fjSpawnFlyer(); }
+      if (!emperorDone && window.__mpbEmperorNow) { emperorDone = true; window.__mpbEmperorNow = false; fjSpawnEmperor(); }
       if (weather === 'blizzard') FJ.bliz = Math.min(1, FJ.bliz + dt * 1.5); else FJ.bliz = Math.max(0, FJ.bliz - dt * 0.8);
       var bliz = weather === 'blizzard';
+      var anyDead = false;
       for (i = 0; i < FJ.penguins.length; i++) {
         var p = FJ.penguins[i];
         p.stateT += dt;
+        if (p.flyer) { fjPengFlyer(p, t, dt); if (p.dead) anyDead = true; continue; }
         var k = p.lay ? 1 : (0.74 + 0.42 * clamp((p.y - L.crestY) / (L.hillH + 1), 0, 1));
         p.size = p.base * k;
         p.blinkT -= dt; if (p.blinkT <= 0) { p.blink = 0.14; p.blinkT = 2.0 + Math.random() * 3.6; }
         p.blink = Math.max(0, p.blink - dt);
-        if (bliz) fjPengBliz(p, t, dt); else fjPengNormal(p, t, dt);
+        if (p.emperor) { fjPengEmperor(p, t, dt); if (p.dead) anyDead = true; }
+        else if (bliz) fjPengBliz(p, t, dt); else fjPengNormal(p, t, dt);
         if (p.trail && p.trail.length) { while (p.trail.length && t - p.trail[0].t > 7) p.trail.shift(); }
       }
+      if (anyDead) FJ.penguins = FJ.penguins.filter(function (q) { return !q.dead; });
       /* spray grains */
       for (i = FJ.spray.length - 1; i >= 0; i--) {
         var q = FJ.spray[i];
@@ -7746,7 +7813,79 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       return o;
     }
 
+    function fjDrawFlyingPenguin(p, t, P) {
+      /* airborne side view: streamline body, slipstream dashes, both flippers beating */
+      var s = p.size, flap = Math.sin(t * 16 + p.phase);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.sin(t * 2.2 + p.phase) * 0.08 - 0.05 * p.dir);
+      ctx.scale(p.dir, 1);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1, s * 0.035);
+      ctx.strokeStyle = 'rgba(223,240,255,.36)';
+      ctx.beginPath(); ctx.moveTo(-s * 0.66, -s * 0.36); ctx.lineTo(-s * 1.12, -s * 0.40); ctx.stroke();
+      ctx.strokeStyle = 'rgba(223,240,255,.22)';
+      ctx.beginPath(); ctx.moveTo(-s * 0.56, -s * 0.14); ctx.lineTo(-s * 0.92, -s * 0.10); ctx.stroke();
+      ctx.restore();
+      /* tucked orange feet under the tail */
+      ctx.fillStyle = P.beak;
+      ctx.beginPath(); ctx.ellipse(-s * 0.36, -s * 0.075, s * 0.11, s * 0.042, 0.55, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-s * 0.26, -s * 0.05, s * 0.10, s * 0.04, 0.42, 0, 6.283); ctx.fill();
+      /* tail */
+      ctx.fillStyle = P.penguin;
+      ctx.beginPath(); ctx.moveTo(-s * 0.38, -s * 0.33); ctx.lineTo(-s * 0.64, -s * 0.25); ctx.lineTo(-s * 0.40, -s * 0.15); ctx.closePath(); ctx.fill();
+      /* far flipper peeking over the back */
+      ctx.save();
+      ctx.translate(s * 0.10, -s * 0.48);
+      ctx.rotate(0.15 - flap * 1.0);
+      ctx.fillStyle = P.penguin;
+      ctx.beginPath(); ctx.ellipse(0, -s * 0.185, s * 0.062, s * 0.205, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+      /* streamline body: dark back over a white underside */
+      var bg = ctx.createLinearGradient(0, -s * 0.56, 0, -s * 0.02);
+      bg.addColorStop(0, P.penguin2); bg.addColorStop(0.5, P.penguin); bg.addColorStop(1, P.penguin);
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.ellipse(0, -s * 0.30, s * 0.52, s * 0.255, -0.07, 0, 6.283); ctx.fill();
+      ctx.fillStyle = P.belly;
+      ctx.beginPath(); ctx.ellipse(s * 0.06, -s * 0.195, s * 0.375, s * 0.125, 0.03, 0, 6.283); ctx.fill();
+      /* head */
+      ctx.save();
+      ctx.translate(s * 0.50, -s * 0.47); ctx.rotate(-0.10);
+      ctx.fillStyle = P.penguin; ctx.beginPath(); ctx.arc(0, 0, s * 0.235, 0, 6.283); ctx.fill();
+      if (p.species === 0) {
+        ctx.strokeStyle = P.belly; ctx.lineWidth = Math.max(1.2, s * 0.05); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, s * 0.01, s * 0.165, -2.55, -1.35); ctx.stroke();
+      } else if (p.species === 2) {
+        ctx.strokeStyle = P.belly; ctx.lineWidth = Math.max(1.1, s * 0.035);
+        ctx.beginPath(); ctx.arc(0, s * 0.02, s * 0.20, 0.35, Math.PI - 0.35); ctx.stroke();
+      }
+      ctx.fillStyle = P.belly;
+      ctx.beginPath(); ctx.ellipse(s * 0.06, s * 0.055, s * 0.13, s * 0.12, 0.1, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#0a1020';
+      ctx.beginPath(); ctx.arc(s * 0.045, s * 0.005, s * 0.036, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s * 0.155, s * 0.005, s * 0.036, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.beginPath(); ctx.arc(s * 0.055, -s * 0.008, s * 0.013, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s * 0.165, -s * 0.008, s * 0.013, 0, 6.283); ctx.fill();
+      ctx.fillStyle = P.blush;
+      ctx.beginPath(); ctx.arc(s * 0.02, s * 0.085, s * 0.042, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s * 0.18, s * 0.085, s * 0.036, 0, 6.283); ctx.fill();
+      ctx.fillStyle = P.beak;
+      ctx.beginPath(); ctx.moveTo(s * 0.13, s * 0.055); ctx.lineTo(s * 0.34, s * 0.085); ctx.lineTo(s * 0.13, s * 0.115); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      /* near flipper beating against the wind */
+      ctx.save();
+      ctx.translate(-s * 0.05, -s * 0.43);
+      ctx.rotate(-0.10 + flap * 1.15);
+      ctx.fillStyle = P.penguin2;
+      ctx.beginPath(); ctx.ellipse(0, s * 0.20, s * 0.082, s * 0.255, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+      ctx.restore();
+    }
+
     function fjDrawPenguin(p, t, P) {
+      if (p.flyer) { fjDrawFlyingPenguin(p, t, P); return; }
       var s = p.size;
       var x = p.x, y = p.y;
       var slope = p.lay ? 0 : fjSlope(x);
@@ -7780,6 +7919,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
         ctx.translate(s * 0.40, -s * 0.45); ctx.rotate(-0.12 + Math.sin(t * 10 + p.phase) * 0.03);
         ctx.fillStyle = P.penguin; ctx.beginPath(); ctx.arc(0, 0, s * 0.225, 0, 6.283); ctx.fill();
         if (p.species === 0) { ctx.fillStyle = P.belly; ctx.beginPath(); ctx.ellipse(s * 0.06, -s * 0.10, s * 0.135, s * 0.085, 0.3, 0, 6.283); ctx.fill(); ctx.fillStyle = P.penguin; ctx.beginPath(); ctx.ellipse(s * 0.02, -s * 0.125, s * 0.08, s * 0.045, 0.2, 0, 6.283); ctx.fill(); }
+        if (p.species === 3) { ctx.fillStyle = 'rgba(255,176,82,.95)'; ctx.beginPath(); ctx.ellipse(-s * 0.06, s * 0.01, s * 0.085, s * 0.125, 0.32, 0, 6.283); ctx.fill(); }
         ctx.fillStyle = P.belly;
         ctx.beginPath(); ctx.ellipse(s * 0.07, s * 0.055, s * 0.12, s * 0.105, 0, 0, 6.283); ctx.fill();
         /* happy closed eyes */
@@ -7831,6 +7971,11 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       /* belly */
       ctx.fillStyle = P.belly;
       ctx.beginPath(); ctx.ellipse(s * 0.075, -s * 0.40, s * 0.175, s * 0.285, 0.02, 0, 6.283); ctx.fill();
+      if (p.species === 3) {
+        /* emperor: warm golden bib under the neck */
+        ctx.fillStyle = 'rgba(255,196,112,.40)';
+        ctx.beginPath(); ctx.ellipse(s * 0.085, -s * 0.635, s * 0.135, s * 0.085, 0.05, 0, 6.283); ctx.fill();
+      }
       /* flipper */
       ctx.save();
       ctx.translate(-s * 0.20, -s * 0.52);
@@ -7848,6 +7993,11 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       } else if (p.species === 2) {
         ctx.strokeStyle = P.belly; ctx.lineWidth = Math.max(1.2, s * 0.035);
         ctx.beginPath(); ctx.arc(0, s * 0.03, s * 0.20, 0.35, Math.PI - 0.35); ctx.stroke();
+      } else if (p.species === 3) {
+        /* emperor: golden-orange ear & neck patch */
+        ctx.fillStyle = 'rgba(255,176,82,.95)';
+        ctx.beginPath(); ctx.ellipse(-s * 0.075, s * 0.005, s * 0.095, s * 0.155, 0.32, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(s * 0.185, s * 0.05, s * 0.05, s * 0.075, -0.35, 0, 6.283); ctx.fill();
       }
       ctx.fillStyle = P.belly;
       ctx.beginPath(); ctx.ellipse(s * 0.06, s * 0.055, s * 0.135, s * 0.125, 0.1, 0, 6.283); ctx.fill();
@@ -7979,11 +8129,11 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
       if (FJ.hutBox) drawLinkLabel(t, clamp(FJ.hutBox.left + FJ.hutBox.width / 2, half, W - half), FJ.hutBox.top - 14, cupLang === 'en' ? '🏠 King Sejong Station' : '🏠 세종과학기지', 'rgba(255,220,150,.95)', labelAlpha(t, 225));
       if (FJ.floeBox) drawLinkLabel(t, clamp(FJ.floeBox.left + FJ.floeBox.width / 2, half, W - half), FJ.floeBox.top - 14, cupLang === 'en' ? '🧊 Antarctica Future Fund' : '🧊 남극의 미래 기금', 'rgba(150,210,255,.95)', labelAlpha(t, 75));
       var bp = null;
-      for (var i = 0; i < FJ.penguins.length; i++) { var q = FJ.penguins[i]; if (!q.lay && (!bp || q.size > bp.size)) bp = q; }
+      for (var i = 0; i < FJ.penguins.length; i++) { var q = FJ.penguins[i]; if (q.flyer) continue; if (!q.lay && (!bp || q.size > bp.size)) bp = q; }
       if (bp) {
         var SP = cupLang === 'en'
-          ? ['🐧 Gentoo penguin · numbers rising', '🐧 Adelie penguin · sea-ice dependent', '🐧 Chinstrap penguin · numbers falling']
-          : ['🐧 젠투펭귄 · 개체수 증가 중', '🐧 아델리펭귄 · 해빙에 의존해요', '🐧 턱끈펭귄 · 개체수 감소 중'];
+          ? ['🐧 Gentoo penguin · numbers rising', '🐧 Adelie penguin · sea-ice dependent', '🐧 Chinstrap penguin · numbers falling', '👑 Emperor penguin · a rare guest']
+          : ['🐧 젠투펭귄 · 개체수 증가 중', '🐧 아델리펭귄 · 해빙에 의존해요', '🐧 턱끈펭귄 · 개체수 감소 중', '👑 황제펭귄 · 귀한 손님'];
         drawLinkLabel(t, clamp(bp.x, half, W - half), bp.y - bp.size * 1.15 - 40, SP[bp.species || 0], 'rgba(170,240,200,.95)', labelAlpha(t, 150));
       }
     }
@@ -8250,7 +8400,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
         if (skinMode !== 'fjord_cozy') return { mode: skinMode, fjord: false };
         fjEnsure();
         var L = FJ.L;
-        return { mode: skinMode, fjord: true, layout: { W: Math.round(W), H: Math.round(H), fy: Math.round(L.fy), crestX: Math.round(L.crestX), crestY: Math.round(L.crestY), baseY: Math.round(L.baseY), landX: Math.round(L.landX) }, penguins: FJ.penguins.map(function (p) { return { i: p.idx, lay: p.lay, x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, dir: p.dir, vx: p.vx ? Math.round(p.vx) : 0, snowCap: +p.snowCap.toFixed(2), slope: +(p.lay ? 0 : fjSlope(p.x)).toFixed(3) }; }), sliding: FJ.penguins.filter(function (p) { return p.state === 'slide'; }).length, huddled: FJ.penguins.filter(function (p) { return p.state === 'huddle'; }).length, spray: FJ.spray.length, puffs: FJ.puffs.length };
+        return { mode: skinMode, fjord: true, layout: { W: Math.round(W), H: Math.round(H), fy: Math.round(L.fy), crestX: Math.round(L.crestX), crestY: Math.round(L.crestY), baseY: Math.round(L.baseY), landX: Math.round(L.landX) }, penguins: FJ.penguins.map(function (p) { return { i: p.idx, lay: p.lay, x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, dir: p.dir, vx: p.vx ? Math.round(p.vx) : 0, snowCap: +p.snowCap.toFixed(2), species: p.species || 0, flyer: !!p.flyer, emperor: !!p.emperor, slope: +(p.lay ? 0 : fjSlope(p.x)).toFixed(3) }; }), sliding: FJ.penguins.filter(function (p) { return p.state === 'slide'; }).length, huddled: FJ.penguins.filter(function (p) { return p.state === 'huddle'; }).length, flyers: FJ.penguins.filter(function (p) { return p.flyer; }).length, emperors: FJ.penguins.filter(function (p) { return p.emperor; }).length, spray: FJ.spray.length, puffs: FJ.puffs.length };
       },
       setWeather: function (w) { weather = w; },
       setAuroraKp: function (kp) { auroraKp = Math.max(0, Math.min(9, kp || 0)); },
@@ -8277,7 +8427,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
         peek: function () {
           var fjOn = skinMode === 'fjord_cozy' && FJ;
           return {
-            penguins: fjOn ? FJ.penguins.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, look: p.look, species: p.species || 0, lay: p.lay }; }) : penguins.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, look: p.look, species: p.species || 0, pet: !!p.pet, emperor: !!p.emperor }; }),
+            penguins: fjOn ? FJ.penguins.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, look: p.look, species: p.species || 0, lay: p.lay, flyer: !!p.flyer, emperor: !!p.emperor }; }) : penguins.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, look: p.look, species: p.species || 0, pet: !!p.pet, flyer: !!p.flyer, emperor: !!p.emperor }; }),
             fish: fish ? { t: +fish.t.toFixed(2), dur: fish.dur, x0: Math.round(fish.x0), y0: Math.round(fish.y0), catcher: !!fish.catcher } : null,
             ripples: ripples.length, W: Math.round(W), H: Math.round(H), visW: Math.round(visW()),
             cup: cupType, taste: tasteItem, boil: !!boil, skin: skinMode,
@@ -8294,7 +8444,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
             }
           };
         },
-        fjord: function () { return FJ ? { layout: FJ.L, penguins: FJ.penguins.map(function (p) { return { i: p.idx, lay: p.lay, x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, vx: Math.round(p.vx || 0), snowCap: +p.snowCap.toFixed(2), slope: +(p.lay ? 0 : fjSlope(p.x)).toFixed(3) }; }), sliding: FJ.penguins.filter(function (p) { return p.state === 'slide'; }).length, huddled: FJ.penguins.filter(function (p) { return p.state === 'huddle'; }).length, spray: FJ.spray.length, puffs: FJ.puffs.length } : null; },
+        fjord: function () { return FJ ? { layout: FJ.L, penguins: FJ.penguins.map(function (p) { return { i: p.idx, lay: p.lay, x: Math.round(p.x), y: Math.round(p.y), size: Math.round(p.size), state: p.state, vx: Math.round(p.vx || 0), snowCap: +p.snowCap.toFixed(2), species: p.species || 0, flyer: !!p.flyer, emperor: !!p.emperor, slope: +(p.lay ? 0 : fjSlope(p.x)).toFixed(3) }; }), sliding: FJ.penguins.filter(function (p) { return p.state === 'slide'; }).length, huddled: FJ.penguins.filter(function (p) { return p.state === 'huddle'; }).length, flyers: FJ.penguins.filter(function (p) { return p.flyer; }).length, emperors: FJ.penguins.filter(function (p) { return p.emperor; }).length, spray: FJ.spray.length, puffs: FJ.puffs.length } : null; },
         fjordSlide: function (idx) { return fjForceSlide(idx); },
         fjordPause: function (on) { fjEnsure(); FJ.paused = !!on; return !!FJ.paused; },
         linkAt: function (x, y) { return skinMode === 'fjord_cozy' ? fjLinkAt(x, y) : null; },
@@ -8302,7 +8452,7 @@ html[data-skin="fjord_cozy"] .skin-check{color:#f2b36d}
         fishNow: function () { fishTimer = 0; },
         spawnImmediately: function () { nextSpawn = 0; },
         setTimers: function (spawn, fishT) { nextSpawn = spawn; fishTimer = fishT; },
-        flyer: function () { spawnFlyer(); },
+        flyer: function () { if (skinMode === 'fjord_cozy') fjSpawnFlyer(); else spawnFlyer(); },
         party: function (on) { party = !!on; if (party) { spawnPenguins(); spawnPenguins(); } },
         dive: function () {
           for (var i = 0; i < penguins.length; i++) {
